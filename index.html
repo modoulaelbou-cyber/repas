@@ -154,6 +154,16 @@ h2 { margin: 0; font: 700 22px/1 var(--display); text-transform: uppercase; lett
 .sug button b { display: block; font-weight: 700; }
 .sug button small { display: block; font-size: 12px; color: var(--muted); }
 .sug button:hover { background: var(--surface2); }
+.tmplist { list-style: none; margin: 8px 0 0; padding: 0; }
+.tmplist li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+.tmplist .sublin { display: block; font-size: 12.5px; color: var(--muted); }
+.tmpadd { margin-top: 10px; }
+.tmpadd summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; }
+.tmpform { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; }
+.tmpform #xtn { grid-column: 1 / -1; }
+.tmpform label { display: flex; flex-direction: column; font-size: 12.5px; color: var(--muted); gap: 2px; }
+.tmpform input { min-height: 40px; font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.tmpform .cta { grid-column: 1 / -1; }
 .sug .suball { border-style: dashed; border-color: var(--line); }
 .sugfull { max-height: 360px; overflow-y: auto; padding: 4px 0; }
 .foot { margin: 0; font-size: 12.5px; color: var(--muted); }
@@ -701,8 +711,9 @@ body:not([data-view="repas"]) .bar { display: none; }
     tgt: { p: DEFT.p, c: DEFT.c, f: DEFT.f }, meal: 'am', cat: 'all', q: '',
     am: { sel: ['skyr', 'flocons', 'banane', 'bpc'], pins: {}, force: {} },
     pm: { sel: ['poulet', 'riz', 'huile', 'brocoli'], pins: {}, force: {} },
-    sn: { sel: [], pins: {}, force: {} }
+    sn: { sel: [], pins: {}, force: {}, tmp: [] }
   };
+  state.am.tmp = []; state.pm.tmp = [];
   try {
     var raw = localStorage.getItem(KEY);
     if (raw) {
@@ -715,6 +726,7 @@ body:not([data-view="repas"]) .bar { display: none; }
             state[m].pins = s[m].pins || {};
             state[m].force = s[m].force || {};
             if (s[m].done) state[m].done = true;
+            state[m].tmp = Array.isArray(s[m].tmp) ? s[m].tmp : [];
           }
         });
         if (s.meal === 'am' || s.meal === 'pm' || s.meal === 'sn') state.meal = s.meal;
@@ -729,7 +741,7 @@ body:not([data-view="repas"]) .bar { display: none; }
   if (!state.day || state.day.date !== state.saveDate) state.day = { date: state.saveDate, acts: null, work: null, water: 0 };
   state.ndArm = false; state.qOpen = false; state.view = 'repas'; state.fibGoal = 30;
   /* Repas d'aujourd'hui (T) et repas préparés pour demain (N) ; state.am / state.pm pointent sur le jour affiché */
-  function cleanMeal(m) { return { sel: m && Array.isArray(m.sel) ? m.sel.filter(function (id) { return BY[id]; }) : [], pins: (m && m.pins) || {}, force: (m && m.force) || {}, done: !!(m && m.done) }; }
+  function cleanMeal(m) { return { sel: m && Array.isArray(m.sel) ? m.sel.filter(function (id) { return BY[id]; }) : [], pins: (m && m.pins) || {}, force: (m && m.force) || {}, done: !!(m && m.done), tmp: m && Array.isArray(m.tmp) ? m.tmp : [] }; }
   function addDays(iso, n) { var d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); var z = function (x) { return (x < 10 ? '0' : '') + x; }; return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
   var TS = state.tomSaved || {};
   state.T = { am: state.am, pm: state.pm, sn: state.sn };
@@ -828,6 +840,9 @@ body:not([data-view="repas"]) .bar { display: none; }
 
   /* Résout un repas : quantités calculées pour atteindre l'objectif du repas (tg) ; une quantité modifiée à la main est fixée. */
   function solve(m, tg) {
+    var tmp = state[m].tmp || [], TT = { p: 0, c: 0, f: 0, k: 0 };
+    tmp.forEach(function (x) { TT.p += x.p; TT.c += x.c; TT.f += x.f; TT.k += x.k; });
+    if (tg && tmp.length) { var tg2 = {}; for (var kk in tg) tg2[kk] = tg[kk]; tg2.p = Math.max(tg.p - TT.p, 0); tg2.c = Math.max(tg.c - TT.c, 0); tg2.f = Math.max(tg.f - TT.f, 0); tg = tg2; }
     var s = state[m], items = s.sel.map(function (id) { return BY[id]; }), q = {}, auto = { p: [], c: [], l: [] }, capped = {};
     items.forEach(function (it) {
       if (s.pins[it.id] != null) q[it.id] = s.pins[it.id];
@@ -858,8 +873,9 @@ body:not([data-view="repas"]) .bar { display: none; }
       T.p += r.p; T.c += r.c; T.f += r.f; T.fib += r.fib; T.k += r.kcal;
       return r;
     });
+    T.p += TT.p; T.c += TT.c; T.f += TT.f; T.k += TT.k;
     T.kcal = T.k;
-    return { rows: rows, T: T, auto: auto, capped: capped };
+    return { rows: rows, T: T, auto: auto, capped: capped, tmp: tmp };
   }
 
   function remaining(T) {
@@ -954,6 +970,22 @@ body:not([data-view="repas"]) .bar { display: none; }
       var it = r.it, q = it.u ? (function (n) { return nf(n, 1) + ' ' + (n > 1 ? it.u[1] : it.u[0]); })(r.g / it.u[2]) : nf(r.g) + ' g';
       return '<button type="button" data-sug="' + it.id + '" data-g="' + Math.round(r.g * 10) / 10 + '"><b>' + esc(it.name) + ' · ' + esc(q) + '</b><small>+' + nf(r.add) + ' g de ' + NAMES[k] + (r.use >= 3 ? ' · souvent' : '') + (r.tag ? ' · ' + r.tag : '') + '</small></button>';
     }).join('') + (all ? '' : '<button type="button" class="suball" data-suball="' + k + '">' + (state.sugAll === k ? 'Masquer la liste' : 'Voir tous les aliments') + '<small>du plus concentré en ' + NAMES[k] + ' au moins concentré</small></button>') + '</span>';
+  }
+
+  /* ---------- Plats temporaires (resto, dehors) : comptés aujourd'hui, jamais enregistrés ---------- */
+  function tmpHtml(S) {
+    var h = '';
+    if (S.tmp.length) h += '<ul class="tmplist">' + S.tmp.map(function (x, i) {
+      return '<li><div><strong>' + esc(x.n) + '</strong><span class="sublin">' + nf(x.k) + ' kcal · P ' + nf(x.p) + ' · G ' + nf(x.c) + ' · L ' + nf(x.f) + ' · pas enregistré</span></div><button class="mini" type="button" data-act="tmpdel" data-i="' + i + '">Retirer</button></li>';
+    }).join('') + '</ul>';
+    h += '<details class="tmpadd"' + (state.tmpOpen ? ' open' : '') + '><summary>Plat du dehors (sans l\'enregistrer)</summary><div class="tmpform">' +
+      '<input id="xtn" type="text" maxlength="40" placeholder="Nom (ex. tacos resto)" aria-label="Nom du plat">' +
+      '<label>Calories<input id="xtk" type="number" inputmode="decimal" min="0" placeholder="auto"></label>' +
+      '<label>Protéines (g)<input id="xtp" type="number" inputmode="decimal" min="0"></label>' +
+      '<label>Glucides (g)<input id="xtc" type="number" inputmode="decimal" min="0"></label>' +
+      '<label>Lipides (g)<input id="xtf" type="number" inputmode="decimal" min="0"></label>' +
+      '<button class="cta" type="button" data-act="tmpadd">Ajouter</button></div><p class="foot">Valeurs pour tout le plat. Calories vides = calculées avec les macros. Le plat disparaît à la nouvelle journée.</p></details>';
+    return h;
   }
 
   /* ---------- Rendu : résultat ---------- */
@@ -1051,8 +1083,9 @@ body:not([data-view="repas"]) .bar { display: none; }
     var m = state.meal;
     if (m === 'sn') {
       h += '<div class="card" id="mealcard"><h2>En dehors des repas</h2><p class="need">Tout ce que tu manges à côté (snacks, fruits, boissons, grignotage). C\'est retiré ' + (state.am.done ? 'du repas du soir (le matin est validé).' : 'du repas du matin ; s\'il est à zéro, le reste est retiré du soir.') + '</p>';
-      if (!Sn.rows.length) h += '<p class="emptyres">Coche ce que tu as mangé : une portion standard s\'ajoute, change la quantité si besoin.</p>';
+      if (!Sn.rows.length && !Sn.tmp.length) h += '<p class="emptyres">Coche ce que tu as mangé : une portion standard s\'ajoute, change la quantité si besoin.</p>';
       else h += readout(Sn.T) + rowsHtml(Sn, 'sn') + '<div class="actions"><button class="mini" data-act="clear" type="button">Tout décocher</button></div>';
+      h += tmpHtml(Sn);
       if (state.mflash) { h += '<p class="flash" role="status">' + esc(state.mflash) + '</p>'; state.mflash = ''; }
       el.innerHTML = h + '</div>'; return;
     }
@@ -1061,10 +1094,11 @@ body:not([data-view="repas"]) .bar { display: none; }
       ' : <b>' + nf(RT.p) + ' g</b> de protéines · <b>' + nf(RT.c) + ' g</b> de glucides · <b>' + nf(RT.f) + ' g</b> de lipides (≈ ' + nf(kcalOf(RT)) + ' kcal)';
     h += '<div class="card" id="mealcard"><h2>' + (m === 'am' ? 'Repas du matin' : 'Repas du soir') + '</h2>';
     h += '<p class="need">' + need + '</p>';
-    if (!S.rows.length) {
+    if (!S.rows.length && !S.tmp.length) {
       h += '<p class="emptyres">Coche tes sources (une viande ou du skyr, un féculent, une huile…) : les quantités apparaissent ici.</p>';
+      h += tmpHtml(S);
     } else {
-      h += readout(S.T) + mealGauge('p', S.T.p, RT.p) + mealGauge('c', S.T.c, RT.c) + mealGauge('f', S.T.f, RT.f) + rowsHtml(S, m);
+      h += readout(S.T) + mealGauge('p', S.T.p, RT.p) + mealGauge('c', S.T.c, RT.c) + mealGauge('f', S.T.f, RT.f) + rowsHtml(S, m) + tmpHtml(S);
       h += '<div class="status">' + pmStatus(S, RT, m).map(function (x) { return '<p class="' + x[0] + '">' + x[1] + (x[2] || '') + '</p>'; }).join('') + '</div>';
       h += '<p class="foot">Poids crus sauf mention contraire : tu peux aussi taper le poids cuit, il est converti en cru. Moyennes : l\'étiquette prévaut (viande hachée, pains burger, sauces, produits laitiers). Modifie une quantité pour la fixer, les autres se recalculent.</p>';
       if (state.saveOpen) {
@@ -1114,7 +1148,7 @@ body:not([data-view="repas"]) .bar { display: none; }
     /* ce qui est mangé à côté est retiré du matin ; quand le matin est à zéro ou déjà mangé, le reste est retiré du soir */
     var cut = state.am.done ? 0 : 1;
     var H = { p: Math.max(g.p / 2 - cut * Sn.T.p, 0), c: Math.max(g.c / 2 - cut * Sn.T.c, 0), f: Math.max(g.f / 2 - cut * Sn.T.f, 0), ov: { p: 0, c: 0, f: 0 } };
-    var A = solve('am', H), base = state.am.sel.length ? A.T : H;
+    var A = solve('am', H), base = state.am.sel.length || state.am.tmp.length ? A.T : H;
     var R = remaining({ p: base.p + Sn.T.p, c: base.c + Sn.T.c, f: base.f + Sn.T.f }), P = solve('pm', R);
     renderResult(A, H, R, P, Sn);
     renderBar(A, P, Sn);
@@ -1585,6 +1619,7 @@ body:not([data-view="repas"]) .bar { display: none; }
     save(); syncTargets(); renderTargets(false); render();
   });
   $('#result').addEventListener('change', function (e) {
+    if (e.target.closest('.tmpform')) return;
     if (e.target.id === 'water') { var wv = parseFloat(String(e.target.value).replace(',', '.')); state.day.water = isNaN(wv) || wv < 0 ? 0 : Math.min(wv, 10); save(); render(); return; }
     if (e.target.classList.contains('qck')) {
       var rw = e.target.closest('.row'), ci = BY[rw.getAttribute('data-id')], cv = parseFloat(e.target.value);
@@ -1624,7 +1659,16 @@ body:not([data-view="repas"]) .bar { display: none; }
     if (act === 'mealno') { state.saveOpen = false; render(); return; }
     if (act === 'amdone') { state.am.done = !state.am.done; state.mflash = state.am.done ? 'Matin validé : ce que tu manges à côté est maintenant retiré du soir.' : 'Matin rouvert : ce que tu manges à côté est retiré du matin.'; save(); render(); return; }
     if (act === 'gopm') { state.meal = 'pm'; save(); renderPresets(); renderFoods(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-    if (act === 'clear') { s.sel = []; s.pins = {}; s.force = {}; save(); renderFoods(); render(); return; }
+    if (act === 'tmpadd') {
+      var num = function (sel) { var v = parseFloat(String($(sel).value).replace(',', '.')); return isNaN(v) || v < 0 ? 0 : v; };
+      var tp = num('#xtp'), tc = num('#xtc'), tf = num('#xtf'), tk = num('#xtk');
+      if (!tk) tk = tp * 4 + tc * 4 + tf * 9;
+      if (!tk) { state.mflash = 'Entre au moins les calories ou une macro.'; state.tmpOpen = true; render(); return; }
+      s.tmp = s.tmp || []; s.tmp.push({ n: $('#xtn').value.trim() || 'Plat du dehors', p: tp, c: tc, f: tf, k: tk });
+      state.tmpOpen = false; state.mflash = 'Plat ajouté pour aujourd\'hui.'; save(); render(); return;
+    }
+    if (act === 'tmpdel') { s.tmp.splice(+b.getAttribute('data-i'), 1); save(); render(); return; }
+    if (act === 'clear') { s.sel = []; s.pins = {}; s.force = {}; s.tmp = []; save(); renderFoods(); render(); return; }
     var sa = b.getAttribute('data-suball');
     if (sa) { state.sugAll = state.sugAll === sa ? '' : sa; render(); return; }
     var sgid = b.getAttribute('data-sug');
@@ -1667,7 +1711,7 @@ body:not([data-view="repas"]) .bar { display: none; }
     var rb = document.querySelector('#result [data-act="' + b.getAttribute('data-act') + '"]');
     if (rb) rb.click();
   });
-  $('#result').addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('qual')) state.qOpen = e.target.open; }, true);
+  $('#result').addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('qual')) state.qOpen = e.target.open; if (e.target.classList && e.target.classList.contains('tmpadd')) state.tmpOpen = e.target.open; }, true);
   $('#bar').addEventListener('click', function (e) {
     if (!e.target.closest('#goto')) return;
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
