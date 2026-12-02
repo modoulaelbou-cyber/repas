@@ -131,6 +131,8 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
 /* Semaine dernière, note, échauffement */
 .musc { margin: 4px 0 0; font-size: 13px; color: var(--muted); line-height: 1.35; }
 .musc b { color: var(--accent); font-weight: 600; }
+.nextl { margin: 6px 0 0; font-size: 13.5px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.nextl b { color: var(--accent); }
 .bodymap { display: flex; align-items: flex-end; gap: 6px; margin: 8px 0 2px; }
 .bodymap figure { margin: 0; text-align: center; }
 .bodymap svg { width: 62px; height: 144px; display: block; }
@@ -404,9 +406,23 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     save();
   }
 
+  /* Charge prévue pour la prochaine séance : appliquée automatiquement à partir du lendemain */
+  var nextFlash = '';
+  function applyNext() {
+    S.next = S.next || {}; var t = today(), done = [];
+    for (var k in S.next) if (S.next[k].d < t) { setLoad(k, S.next[k].v); done.push(EX[k].name + ' : ' + nf(S.next[k].v) + ' kg'); delete S.next[k]; }
+    if (done.length) { nextFlash = 'Nouvelle charge appliquée : ' + done.join(' · '); save(); }
+  }
+  function nextHtml(ex) {
+    var k = EX[ex].of || ex, e = EX[k], nx = (S.next || {})[k], L = load(k);
+    if (nx) return '<p class="nextl">Prochaine séance : <b>' + nf(nx.v) + ' ' + e.unit.replace(' / haltère', '') + '</b> (' + (nx.v - (L || 0) >= 0 ? '+' : '') + nf(nx.v - (L || 0)) + ') <button type="button" class="mini" data-nx="-">−</button><button type="button" class="mini" data-nx="+">+</button><button type="button" class="mini" data-nx="x">Annuler</button></p>';
+    return '<p class="nextl"><button type="button" class="mini" data-nx="+">+' + nf(e.step) + ' kg à la prochaine séance</button></p>';
+  }
+
   /* ---------- Rendu ---------- */
   var CHECK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function render() {
+    applyNext();
     var tot = 0, dn = 0;
     PROG.forEach(function (p) { var c = dayCount(p); tot += c.t; dn += c.d; });
     $('#prog').innerHTML = '<div class="lab"><span>Semaine</span><span><b>' + dn + '</b> / ' + tot + ' séries</span></div><div class="track"><i style="width:' + (tot ? dn / tot * 100 : 0) + '%"></i></div>';
@@ -420,6 +436,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
       (P.opt ? '<div class="opt"><span>' + (S.skip[P.k] ? 'Séance sautée cette semaine. ' + (P.k === 'mar' ? 'Le mercredi a 3 séries de curl marteau en plus.' : 'Le vendredi, le chest press passe en normal.') : 'Séance optionnelle : seulement si tu es en pleine forme.') + '</span>' +
         '<button type="button" class="' + (S.skip[P.k] ? 'mini' : 'cta') + '" id="skipbtn">' + (S.skip[P.k] ? 'Je la fais finalement' : 'Je saute cette séance') + '</button></div>' : '');
     if (c.skip) { $('#list').innerHTML = '<div class="card skipped">Repos de muscu aujourd\'hui. Bonne séance de ' + (P.k === 'mar' ? 'MMA' : 'grappling') + ' !</div>'; $('#newweek').textContent = nwArm ? 'Confirmer : décocher toute la semaine' : 'Nouvelle semaine'; $('#newweek').className = nwArm ? 'cta' : 'mini'; return; }
+    if (nextFlash) { $('#dayhead').innerHTML += '<p class="nextl"><b>' + esc(nextFlash) + '</b></p>'; nextFlash = ''; }
     $('#list').innerHTML = itemsFor(P).map(function (x, i) {
       var e = EX[x.ex], L = load(x.ex), other = days(x.ex).filter(function (d) { return d !== P.d.toLowerCase(); });
       var sets = '', all = true, top = true, mr = maxReps(x.reps), pv = S.prev[P.k + '.' + i]; if (pv && pv.ex !== x.ex) pv = null;
@@ -439,9 +456,10 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
       if (e.step) {
         h += '<div class="load"><button type="button" class="step" data-l="-" aria-label="Baisser la charge">−</button><div class="kg"><input type="text" inputmode="decimal" autocomplete="off" value="' + (L == null ? '' : String(L).replace('.', ',')) + '" placeholder="–" aria-label="Charge : ' + esc(e.name) + '"><span>' + e.unit + '</span></div><button type="button" class="step" data-l="+" aria-label="Monter la charge">+</button>' +
           (e.of ? '<span class="shared">Lié au <b>' + esc(EX[e.of].name) + '</b> (' + Math.round(e.k * 100) + ' % de ' + nf(load(e.of)) + ' kg) : il change aussi ' + days(e.of).join(', ') + '</span>' : other.length ? '<span class="shared">Même charge <b>' + other.join(', ') + '</b></span>' : '') + '</div>';
+        if (L != null) h += nextHtml(x.ex);
       } else h += '<p class="meta" style="margin-top:8px">Poids du corps</p>';
       h += '<div class="sets">' + sets + '</div>';
-      if (all && top && e.step && L != null) h += '<p class="hint">Toutes les séries à ' + mr + ' reps : tu peux monter. <button type="button" class="cta" data-up="1">+' + nf(e.step) + ' kg</button></p>';
+      if (all && top && e.step && L != null) h += '<p class="hint">Toutes les séries à ' + mr + ' reps : tu peux monter. <button type="button" class="cta" data-up="1">+' + nf(e.step) + ' kg</button>' + ((S.next || {})[e.of || x.ex] ? '' : ' <button type="button" class="mini" data-nx="+">ou à la prochaine séance</button>') + '</p>';
       var hs = (S.hist[e.of || x.ex] || []).slice(-4);
       if (hs.length > 1) h += '<p class="histo">Évolution : ' + hs.map(function (y) { return nf(y.v); }).join(' → ') + ' ' + e.unit.replace(' / haltère', '') + '</p>';
       h += EDIT === key ? editHtml(P, i, x) : '';
@@ -542,6 +560,13 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     if (e.target.closest('[data-alt]')) { var bx = baseEx(ex); S.alt[bx] = !S.alt[bx]; if (!S.alt[bx]) delete S.alt[bx]; save(); render(); return; }
     var tb = e.target.closest('[data-big]');
     if (tb) { var bk = tb.getAttribute('data-big'); OPEN[bk] = !OPEN[bk]; render(); return; }
+    var nb = e.target.closest('[data-nx]');
+    if (nb) {
+      var nk = EX[ex].of || ex, a = nb.getAttribute('data-nx'); S.next = S.next || {};
+      if (a === 'x') delete S.next[nk];
+      else { var cur = S.next[nk] ? S.next[nk].v : (load(nk) || 0), nv = Math.max(0, Math.round((cur + (a === '+' ? EX[nk].step : -EX[nk].step)) * 100) / 100); if (nv === load(nk)) delete S.next[nk]; else S.next[nk] = { v: nv, d: today() }; }
+      save(); render(); return;
+    }
     var st = e.target.closest('[data-l]');
     if (st) { var L = load(ex), step = EX[ex].step; setLoad(ex, Math.max(0, (L == null ? 0 : L) + (st.getAttribute('data-l') === '+' ? step : -step))); render(); return; }
     if (e.target.closest('[data-up]')) { setLoad(ex, (load(ex) || 0) + EX[ex].step); render(); return; }
