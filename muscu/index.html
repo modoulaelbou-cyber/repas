@@ -132,6 +132,11 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
 .musc { margin: 4px 0 0; font-size: 13px; color: var(--muted); line-height: 1.35; }
 .musc b { color: var(--accent); font-weight: 600; }
 .maxsep { margin: 18px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.pdet summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 6px; font-weight: 600; list-style: none; }
+.pdet summary::-webkit-details-marker { display: none; }
+.pdet summary::after { content: '▾'; margin-left: auto; color: var(--muted); }
+.pdet[open] summary::after { content: '▴'; }
+.pdet summary small { font-weight: 400; color: var(--muted); }
 .nextl { margin: 6px 0 0; font-size: 13.5px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .nextl b { color: var(--accent); }
 .bodymap { display: flex; align-items: flex-end; gap: 6px; margin: 8px 0 2px; }
@@ -497,13 +502,16 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
       (base ? '' : '<p class="tip">Exercice de compensation : seule la note est enregistrée.</p>') + '</div>';
     return h;
   }
+  var progOpen = false;
+  document.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('pdet')) progOpen = e.target.open; }, true);
   function renderProgress() {
     var seen = {}, rows = [];
     PROG.forEach(function (p) { p.items.concat(itemsFor(p)).forEach(function (x) { var k = EX[x.ex].of || x.ex; if (seen[k] || !EX[k].step) return; seen[k] = 1; var h = S.hist[k] || [], now = load(k); if (now == null) return; var start = h.length ? h[0].v : now; rows.push({ n: EX[k].name, u: EX[k].unit.replace(' / haltère', ''), s: start, c: now }); }); });
-    var h = '<h2>Progrès</h2><ul class="plist">' + rows.map(function (r) {
+    var nUp = rows.filter(function (r) { return r.c > r.s; }).length;
+    var h = '<h2>Progrès</h2><details class="pdet"' + (progOpen ? ' open' : '') + '><summary>Charges de tes exercices <small>' + rows.length + ' exercices' + (nUp ? ' · ' + nUp + ' en hausse' : '') + '</small></summary><ul class="plist">' + rows.map(function (r) {
       var d = Math.round((r.c - r.s) * 100) / 100;
       return '<li>' + esc(r.n) + '<span>' + (d ? nf(r.s) + ' → ' : '') + '<b>' + nf(r.c) + ' ' + r.u + '</b>' + (d > 0 ? ' <span class="up">+' + nf(d) + '</span>' : '') + '</span></li>';
-    }).join('') + '</ul>';
+    }).join('') + '</ul></details>';
     var W = S.weeks.slice(-8);
     h += W.length ? '<p class="tip" style="margin-top:12px">Semaines terminées :</p><div class="weeks">' + W.map(function (w) { return '<span>' + esc(fmtD(w.d)) + ' · ' + w.done + '/' + w.tot + '</span>'; }).join('') + '</div>' : '<p class="tip" style="margin-top:12px">Tes semaines apparaîtront ici quand tu toucheras « Nouvelle semaine ».</p>';
     $('#progress').innerHTML = h;

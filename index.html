@@ -154,6 +154,12 @@ h2 { margin: 0; font: 700 22px/1 var(--display); text-transform: uppercase; lett
 .sug button b { display: block; font-weight: 700; }
 .sug button small { display: block; font-size: 12px; color: var(--muted); }
 .sug button:hover { background: var(--surface2); }
+.mysub summary { cursor: pointer; list-style: none; min-height: 40px; display: flex; align-items: center; }
+.mysub summary::-webkit-details-marker { display: none; }
+.mysub summary h4 { margin: 0; }
+.mysub summary h4::after { content: ' ▾'; color: var(--muted); }
+.mysub[open] summary h4::after { content: ' ▴'; }
+.mysub summary small { font-weight: 400; color: var(--muted); text-transform: none; letter-spacing: 0; margin-left: 4px; }
 .tmplist { list-style: none; margin: 8px 0 0; padding: 0; }
 .tmplist li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
 .tmplist .sublin { display: block; font-size: 12.5px; color: var(--muted); }
@@ -1170,13 +1176,15 @@ body:not([data-view="repas"]) .bar { display: none; }
       SUBS[S[0]].forEach(function (sub) {
         var list = D.filter(function (it) { return it.sec === S[0] && it.sub === sub && (!q || norm(it.name).indexOf(q) > -1); });
         if (!list.length) return;
-        secHtml += '<div class="sub"><h4>' + sub + '</h4><div class="chips">';
+        var mine = sub === MY, mineOn = mine && list.filter(function (it) { return has(it.id); }).length;
+        if (mine) secHtml += '<details class="sub mysub" data-my="' + S[0] + '"' + (q || state.myOpen[S[0]] ? ' open' : '') + '><summary><h4>' + sub + ' <small>' + list.length + ' aliment' + (list.length > 1 ? 's' : '') + (mineOn ? ' · ' + mineOn + ' coché' + (mineOn > 1 ? 's' : '') : '') + '</small></h4></summary><div class="chips">';
+        else secHtml += '<div class="sub"><h4>' + sub + '</h4><div class="chips">';
         list.forEach(function (it) {
           total++; if (has(it.id)) n++;
           secHtml += '<button type="button" class="chip" data-id="' + it.id + '" aria-pressed="' + has(it.id) + '">' + esc(it.name) +
             (S[0] !== 'e' ? ' <small>' + nf(secVal(it), 0) + '</small>' : '') + '</button>';
         });
-        secHtml += '</div></div>';
+        secHtml += mine ? '</div></details>' : '</div></div>';
       });
       if (!secHtml) return;
       any = true;
@@ -1184,6 +1192,8 @@ body:not([data-view="repas"]) .bar { display: none; }
     });
     $('#foods').innerHTML = any ? html : '<div class="empty"><p class="tip">Aucun aliment ne correspond à « ' + esc(state.q) + ' ».</p><button type="button" class="cta" data-addq="1" style="margin-top:10px">+ Ajouter « ' + esc(state.q.trim()) + ' »</button></div>';
   }
+  state.myOpen = {};
+  $('#foods').addEventListener('toggle', function (e) { var d = e.target; if (d.classList && d.classList.contains('mysub')) state.myOpen[d.getAttribute('data-my')] = d.open; }, true);
   function renderTabs() {
     $('#tabs').innerHTML = [['all', 'Tout'], ['p', 'Protéines'], ['c', 'Glucides'], ['l', 'Lipides'], ['e', 'Extras']].map(function (t) {
       return '<button type="button" data-cat="' + t[0] + '" aria-pressed="' + (state.cat === t[0]) + '">' + t[1] + '</button>';
