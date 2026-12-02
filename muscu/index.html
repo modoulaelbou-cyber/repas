@@ -131,6 +131,16 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
 /* Semaine dernière, note, échauffement */
 .musc { margin: 4px 0 0; font-size: 13px; color: var(--muted); line-height: 1.35; }
 .musc b { color: var(--accent); font-weight: 600; }
+.bodymap { display: flex; align-items: flex-end; gap: 6px; margin: 8px 0 2px; }
+.bodymap figure { margin: 0; text-align: center; }
+.bodymap svg { width: 62px; height: 144px; display: block; }
+.bodymap figcaption { font-size: 11px; color: var(--muted); }
+.bodymap .mb, .bodymap .m0 { fill: var(--surface2); stroke: var(--line); stroke-width: .6; }
+.bodymap .m1 { fill: #D7263D; stroke: #9E1426; stroke-width: .6; }
+.bodymap .m2 { fill: #F2A541; stroke: #B5741B; stroke-width: .6; }
+.bmleg { margin: 0 0 18px 6px; font-size: 12px; color: var(--muted); line-height: 1.7; }
+.bmleg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.bmleg .k1 { background: #D7263D; } .bmleg .k2 { background: #F2A541; }
 .daymusc { margin: 2px 0 0; font-size: 14px; color: var(--ink); }
 .prev { margin: 8px 0 0; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .prev b { color: var(--ink); font-weight: 600; }
@@ -173,6 +183,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     <h2>Réglages</h2>
     <label class="toggle">Son à la fin du repos<input type="checkbox" id="optsound"></label>
     <label class="toggle">Garder l'écran allumé pendant la séance<input type="checkbox" id="optwake"></label>
+    <label class="toggle">Afficher le schéma des muscles de chaque exercice<input type="checkbox" id="optmusc"></label>
     <p class="tip">Sur iPhone, le son ne joue que si l'appli est ouverte (écran allumé) et que le mode silencieux est coupé.</p>
   </section>
   <section class="foot" aria-label="Semaine et sauvegarde">
@@ -257,6 +268,37 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
   };
   /* Nom court pour le résumé du jour */
   var MSHORT = { chest: 'pecs', chestlight: 'pecs', incline: 'haut des pecs', pulldown: 'dos', row: 'dos', lateral: 'épaules', triceps: 'triceps', curl: 'biceps', hammer: 'biceps', curldb: 'biceps', hammerdb: 'biceps', lateralc: 'épaules', inclinec: 'pecs', tricepsdb: 'triceps', wristc: 'avant-bras', reardeltc: 'épaules', wrist: 'avant-bras', crunch: 'abdos', reardelt: 'arrière d\'épaules', goblet: 'jambes', legcurl: 'jambes', revcrunch: 'abdos', pullup: 'dos', pushup: 'pecs' };
+  /* ---------- Schéma des muscles (dessiné en SVG, rien à télécharger) ---------- */
+  var MREG = {
+    chest: [['chest'], ['frontdelt', 'triceps']], chestlight: [['chest'], ['frontdelt', 'triceps']],
+    incline: [['chest', 'frontdelt'], ['triceps']], inclinec: [['chest', 'frontdelt'], ['triceps']],
+    pulldown: [['lats'], ['biceps', 'reardelt', 'upperback']], row: [['upperback', 'lats'], ['biceps', 'reardelt', 'forearm']],
+    lateral: [['sidedelt'], ['traps']], lateralc: [['sidedelt'], ['traps']],
+    triceps: [['triceps'], []], tricepsdb: [['triceps'], []],
+    curl: [['biceps'], ['forearm']], curldb: [['biceps'], ['forearm']], hammer: [['biceps', 'forearm'], []], hammerdb: [['biceps', 'forearm'], []],
+    wrist: [['forearm'], []], wristc: [['forearm'], []], crunch: [['abs'], ['obliques']], revcrunch: [['abs'], ['obliques']],
+    reardelt: [['reardelt'], ['upperback', 'traps']], reardeltc: [['reardelt'], ['upperback', 'traps']],
+    goblet: [['quads', 'glutes'], ['hams', 'abs', 'lowback']], legcurl: [['hams'], ['calves']],
+    pullup: [['lats'], ['biceps', 'upperback', 'forearm']], pushup: [['chest'], ['triceps', 'frontdelt', 'abs']]
+  };
+  function bodySvg(ex) {
+    var r = MREG[ex]; if (!r) return '';
+    function cl(id) { return r[0].indexOf(id) > -1 ? 'm1' : r[1].indexOf(id) > -1 ? 'm2' : 'm0'; }
+    function e(id, cx, cy, rx, ry) { return '<ellipse class="' + cl(id) + '" cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '"/><ellipse class="' + cl(id) + '" cx="' + (100 - cx) + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '"/>'; }
+    function pa(id, d) { return '<path class="' + cl(id) + '" d="' + d + '"/>'; }
+    var base = '<circle class="mb" cx="50" cy="14" r="9"/><rect class="mb" x="45" y="21" width="10" height="8"/><rect class="mb" x="38" y="96" width="24" height="12" rx="4"/>' +
+      '<circle class="mb" cx="19" cy="99" r="3.5"/><circle class="mb" cx="81" cy="99" r="3.5"/><ellipse class="mb" cx="42" cy="190" rx="5" ry="3"/><ellipse class="mb" cx="58" cy="190" rx="5" ry="3"/>';
+    var front = base + pa('traps', 'M40 28 L60 28 L68 35 L32 35 Z') + e('sidedelt', 23, 42, 4.5, 7) + e('frontdelt', 30, 40, 6, 6.5) + e('chest', 41, 50, 9.5, 8) +
+      e('biceps', 24, 61, 5, 10) + e('forearm', 21, 84, 4.5, 11) + '<rect class="' + cl('abs') + '" x="43" y="60" width="14" height="35" rx="4"/>' + e('obliques', 37.5, 78, 4, 13) +
+      e('quads', 42.5, 130, 7, 20) + e('calves', 42.5, 170, 4.5, 15);
+    var back = base + pa('traps', 'M38 27 L62 27 L67 38 L50 54 L33 38 Z') + e('sidedelt', 23, 42, 4.5, 7) + e('reardelt', 30, 41, 6, 6.5) + '<ellipse class="' + cl('upperback') + '" cx="50" cy="57" rx="7" ry="6"/>' +
+      pa('lats', 'M35 47 Q29 64 41 82 L46 73 Q41 60 42 50 Z') + pa('lats', 'M65 47 Q71 64 59 82 L54 73 Q59 60 58 50 Z') +
+      e('triceps', 24, 61, 5, 10) + e('forearm', 21, 84, 4.5, 11) + '<rect class="' + cl('lowback') + '" x="44" y="73" width="12" height="22" rx="4"/>' +
+      e('glutes', 43, 110, 8, 8) + e('hams', 42.5, 136, 7, 17) + e('calves', 42.5, 170, 5.5, 14);
+    return '<div class="bodymap" aria-hidden="true"><figure><svg viewBox="8 2 84 194">' + front + '</svg><figcaption>Face</figcaption></figure><figure><svg viewBox="8 2 84 194">' + back + '</svg><figcaption>Dos</figcaption></figure>' +
+      '<p class="bmleg"><i class="k1"></i>principal<br><i class="k2"></i>secondaire</p></div>';
+  }
+  function mapHtml(ex) { return S.opt.musc === false ? '' : bodySvg(ex); }
   function muscHtml(ex) { var m = MUSC[ex]; return m ? '<p class="musc"><b>' + esc(m[0]) + '</b>' + (m.length > 1 ? ' · ' + m.slice(1).map(esc).join(' · ') : '') + '</p>' : ''; }
   var PICNOTE = {
     chest: 'Ta machine est sans doute droite : même principe, tu pousses les poignées devant toi.',
@@ -389,7 +431,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
       }
       var key = P.k + '.' + i, th = thumbHtml(x.ex, key);
       var h = '<article class="card ex' + (all ? ' done' : '') + '" data-ex="' + x.ex + '"><div class="exhead' + (th ? '' : ' noimg') + '">' + th + '<div><h3><span class="n">' + (i + 1) + '</span>' + esc(e.name) + '</h3>' +
-        '<p class="meta"><b>' + x.sets + ' × ' + x.reps + '</b> · repos ' + x.rest + (x.mod ? ' · modifié' : '') + '</p>' + muscHtml(x.ex) + (x.bonus ? '<span class="bonus">' + esc(x.bonus) + '</span>' : '') + '</div></div>' + bigHtml(x.ex, key);
+        '<p class="meta"><b>' + x.sets + ' × ' + x.reps + '</b> · repos ' + x.rest + (x.mod ? ' · modifié' : '') + '</p>' + muscHtml(x.ex) + (x.bonus ? '<span class="bonus">' + esc(x.bonus) + '</span>' : '') + '</div></div>' + mapHtml(x.ex) + bigHtml(x.ex, key);
       if (e.bw) { var bst = (S.best || {})[x.ex]; h += '<p class="prev">' + (bst ? 'Record : <b>' + bst.r + ' reps</b> (le ' + bst.d.split('-').reverse().slice(0, 2).join('/') + ')' : 'Note ton max à chaque série : ton record s\'affichera ici.') + (flashRec && flashRec.indexOf(e.name.replace(' (max)', '')) === 0 ? ' · <b>' + esc(flashRec) + '</b>' : '') + '</p>'; }
       if (S.notes[x.ex]) h += '<p class="note"><b>Note :</b> ' + esc(S.notes[x.ex]) + '</p>';
       if (pv) h += '<p class="prev">Semaine dernière : <b>' + (pv.load != null ? nf(pv.load) + ' ' + e.unit.replace(' / haltère', '') : 'sans charge') + '</b>' + (pv.r && pv.r.some(Boolean) ? ' · ' + pv.r.map(function (r) { return r || '–'; }).join(', ') + ' reps' : ' · ' + pv.c + '/' + pv.n + ' séries') + '</p>';
@@ -552,7 +594,8 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     };
     rd.readAsText(f); e.target.value = '';
   });
-  function syncOpts() { $('#optsound').checked = !!S.opt.sound; $('#optwake').checked = !!S.opt.wake; }
+  function syncOpts() { $('#optsound').checked = !!S.opt.sound; $('#optwake').checked = !!S.opt.wake; $('#optmusc').checked = S.opt.musc !== false; }
+  $('#optmusc').addEventListener('change', function (e) { S.opt.musc = e.target.checked; save(); render(); });
   $('#optsound').addEventListener('change', function (e) { S.opt.sound = e.target.checked; save(); if (S.opt.sound) { unlockAudio(); beep(); } });
   $('#optwake').addEventListener('change', function (e) { S.opt.wake = e.target.checked; save(); if (!S.opt.wake && wake) { wake.release(); wake = null; } });
   syncOpts();
