@@ -26,3 +26,5 @@ Elles ont été redimensionnées pour l'appli.
 | hammerdb-1, hammerdb-2 | https://commons.wikimedia.org/wiki/File:Bicep_hammer_curl_with_dumbbell_1.svg , https://commons.wikimedia.org/wiki/File:Bicep_hammer_curl_with_dumbbell_2.svg |
 | pullup-1, pullup-2 | https://commons.wikimedia.org/wiki/File:Pull_ups_1.svg , https://commons.wikimedia.org/wiki/File:Pull_ups_2.svg |
 | pushup-1, pushup-2 | https://commons.wikimedia.org/wiki/File:Push_ups_1.svg , https://commons.wikimedia.org/wiki/File:Push_ups_2.svg |
+| reardeltc-1, reardeltc-2 | https://commons.wikimedia.org/wiki/File:Bent_over_lateral_cable_raises_2.svg , https://commons.wikimedia.org/wiki/File:Bent_over_lateral_cable_raises_1.svg |
+| tricepsdb-1, tricepsdb-2 | https://commons.wikimedia.org/wiki/File:One_arm_triceps_extension_with_dumbbell_1.svg , https://commons.wikimedia.org/wiki/File:One_arm_triceps_extension_with_dumbbell_2.svg |
