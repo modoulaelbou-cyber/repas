@@ -131,6 +131,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
 /* Semaine dernière, note, échauffement */
 .musc { margin: 4px 0 0; font-size: 13px; color: var(--muted); line-height: 1.35; }
 .musc b { color: var(--accent); font-weight: 600; }
+.maxsep { margin: 18px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .nextl { margin: 6px 0 0; font-size: 13.5px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .nextl b { color: var(--accent); }
 .bodymap { display: flex; align-items: flex-end; gap: 6px; margin: 8px 0 2px; }
@@ -437,7 +438,11 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
         '<button type="button" class="' + (S.skip[P.k] ? 'mini' : 'cta') + '" id="skipbtn">' + (S.skip[P.k] ? 'Je la fais finalement' : 'Je saute cette séance') + '</button></div>' : '');
     if (c.skip) { $('#list').innerHTML = '<div class="card skipped">Repos de muscu aujourd\'hui. Bonne séance de ' + (P.k === 'mar' ? 'MMA' : 'grappling') + ' !</div>'; $('#newweek').textContent = nwArm ? 'Confirmer : décocher toute la semaine' : 'Nouvelle semaine'; $('#newweek').className = nwArm ? 'cta' : 'mini'; return; }
     if (nextFlash) { $('#dayhead').innerHTML += '<p class="nextl"><b>' + esc(nextFlash) + '</b></p>'; nextFlash = ''; }
-    $('#list').innerHTML = itemsFor(P).map(function (x, i) {
+    /* tests du max (tractions, pompes) toujours à part, en fin de séance */
+    var ORD = itemsFor(P).map(function (x, i) { return { x: x, i: i }; });
+    ORD = ORD.filter(function (o) { return !EX[o.x.ex].bw; }).concat(ORD.filter(function (o) { return EX[o.x.ex].bw; }));
+    $('#list').innerHTML = ORD.map(function (o, pos) {
+      var x = o.x, i = o.i;
       var e = EX[x.ex], L = load(x.ex), other = days(x.ex).filter(function (d) { return d !== P.d.toLowerCase(); });
       var sets = '', all = true, top = true, mr = maxReps(x.reps), pv = S.prev[P.k + '.' + i]; if (pv && pv.ex !== x.ex) pv = null;
       for (var s = 0; s < x.sets; s++) {
@@ -447,7 +452,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
           '<label>S' + (s + 1) + ' <input type="number" inputmode="numeric" min="0" max="99" value="' + (st.r || '') + '" placeholder="' + (pv && pv.r && pv.r[s] ? pv.r[s] : (mr || 'max')) + '" aria-label="Répétitions série ' + (s + 1) + '"> reps</label></div>';
       }
       var key = P.k + '.' + i, th = thumbHtml(x.ex, key);
-      var h = '<article class="card ex' + (all ? ' done' : '') + '" data-ex="' + x.ex + '"><div class="exhead' + (th ? '' : ' noimg') + '">' + th + '<div><h3><span class="n">' + (i + 1) + '</span>' + esc(e.name) + '</h3>' +
+      var h = (e.bw && (pos === 0 || !EX[ORD[pos - 1].x.ex].bw) ? '<h3 class="maxsep">Fin de séance : tes max</h3>' : '') + '<article class="card ex' + (all ? ' done' : '') + '" data-ex="' + x.ex + '"><div class="exhead' + (th ? '' : ' noimg') + '">' + th + '<div><h3><span class="n">' + (pos + 1) + '</span>' + esc(e.name) + '</h3>' +
         '<p class="meta"><b>' + x.sets + ' × ' + x.reps + '</b> · repos ' + x.rest + (x.mod ? ' · modifié' : '') + '</p>' + muscHtml(x.ex) + (x.bonus ? '<span class="bonus">' + esc(x.bonus) + '</span>' : '') + '</div></div>' + mapHtml(x.ex) + bigHtml(x.ex, key);
       if (e.bw) { var bst = (S.best || {})[x.ex]; h += '<p class="prev">' + (bst ? 'Record : <b>' + bst.r + ' reps</b> (le ' + bst.d.split('-').reverse().slice(0, 2).join('/') + ')' : 'Note ton max à chaque série : ton record s\'affichera ici.') + (flashRec && flashRec.indexOf(e.name.replace(' (max)', '')) === 0 ? ' · <b>' + esc(flashRec) + '</b>' : '') + '</p>'; }
       if (S.notes[x.ex]) h += '<p class="note"><b>Note :</b> ' + esc(S.notes[x.ex]) + '</p>';
