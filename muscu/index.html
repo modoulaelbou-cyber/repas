@@ -227,7 +227,9 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     legcurl: { name: 'Leg curl allongé', load: 23, step: 2.5, unit: 'kg' },
     revcrunch: { name: 'Reverse crunch', load: null, step: 0, unit: '' },
     pullup: { name: 'Tractions (max)', load: null, step: 0, unit: '', bw: true },
-    pushup: { name: 'Pompes (max)', load: null, step: 0, unit: '', bw: true }
+    pushup: { name: 'Pompes (max)', load: null, step: 0, unit: '', bw: true },
+    pike: { name: 'Pike push-up (max)', load: null, step: 0, unit: '', bw: true },
+    compress: { name: 'Leg compression (max)', load: null, step: 0, unit: '', bw: true }
   };
   /* Variante aux haltères : même place dans le programme, charge à part */
   var ALT = { curl: 'curldb', hammer: 'hammerdb', lateral: 'lateralc', incline: 'inclinec', triceps: 'tricepsdb', wrist: 'wristc', reardelt: 'reardeltc' };
@@ -267,10 +269,12 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     legcurl: ['Ischio-jambiers (arrière des cuisses)', 'mollets'],
     revcrunch: ['Bas des abdominaux', 'fléchisseurs de hanche'],
     pullup: ['Grand dorsal (dos)', 'biceps', 'avant-bras (prise)'],
-    pushup: ['Pectoraux', 'triceps', 'épaules (avant)', 'gainage']
+    pushup: ['Pectoraux', 'triceps', 'épaules (avant)', 'gainage'],
+    pike: ['Épaules (avant et côté)', 'triceps', 'haut des pectoraux'],
+    compress: ['Abdominaux (bas)', 'fléchisseurs de hanche', 'souplesse des ischios']
   };
   /* Nom court pour le résumé du jour */
-  var MSHORT = { chest: 'pecs', chestlight: 'pecs', incline: 'haut des pecs', pulldown: 'dos', row: 'dos', lateral: 'épaules', triceps: 'triceps', curl: 'biceps', hammer: 'biceps', curldb: 'biceps', hammerdb: 'biceps', lateralc: 'épaules', inclinec: 'pecs', tricepsdb: 'triceps', wristc: 'avant-bras', reardeltc: 'épaules', wrist: 'avant-bras', crunch: 'abdos', reardelt: 'arrière d\'épaules', goblet: 'jambes', legcurl: 'jambes', revcrunch: 'abdos', pullup: 'dos', pushup: 'pecs' };
+  var MSHORT = { chest: 'pecs', chestlight: 'pecs', incline: 'haut des pecs', pulldown: 'dos', row: 'dos', lateral: 'épaules', triceps: 'triceps', curl: 'biceps', hammer: 'biceps', curldb: 'biceps', hammerdb: 'biceps', lateralc: 'épaules', inclinec: 'pecs', tricepsdb: 'triceps', wristc: 'avant-bras', reardeltc: 'épaules', wrist: 'avant-bras', crunch: 'abdos', reardelt: 'arrière d\'épaules', goblet: 'jambes', legcurl: 'jambes', revcrunch: 'abdos', pullup: 'dos', pushup: 'pecs', pike: 'épaules', compress: 'abdos' };
   /* ---------- Schéma des muscles (dessiné en SVG, rien à télécharger) ---------- */
   var MREG = {
     chest: [['chest'], ['frontdelt', 'triceps']], chestlight: [['chest'], ['frontdelt', 'triceps']],
@@ -282,7 +286,8 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     wrist: [['forearm'], []], wristc: [['forearm'], []], crunch: [['abs'], ['obliques']], revcrunch: [['abs'], ['obliques']],
     reardelt: [['reardelt'], ['upperback', 'traps']], reardeltc: [['reardelt'], ['upperback', 'traps']],
     goblet: [['quads', 'glutes'], ['hams', 'abs', 'lowback']], legcurl: [['hams'], ['calves']],
-    pullup: [['lats'], ['biceps', 'upperback', 'forearm']], pushup: [['chest'], ['triceps', 'frontdelt', 'abs']]
+    pullup: [['lats'], ['biceps', 'upperback', 'forearm']], pushup: [['chest'], ['triceps', 'frontdelt', 'abs']],
+    pike: [['frontdelt', 'sidedelt'], ['triceps', 'chest', 'traps']], compress: [['abs'], ['quads', 'obliques', 'hams']]
   };
   function bodySvg(ex) {
     var r = MREG[ex]; if (!r) return '';
@@ -309,6 +314,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     lateralc: 'Image aux haltères : même mouvement. À la poulie : poulie en bas, poignée dans la main opposée à la machine, tu montes le bras sur le côté jusqu\'à l\'épaule. Fais un bras puis l\'autre.',
     inclinec: 'Image aux haltères : même trajectoire. À la poulie : poulie en bas, dos à la machine, un pied devant, pousse en diagonale vers le haut. Un bras puis l\'autre.',
     wristc: 'Image aux haltères : même mouvement. À la poulie : barre courte sur la poulie basse, avant-bras posés sur les cuisses.',
+    compress: 'Assis jambes tendues, mains au sol à côté des genoux : tu décolles les jambes tendues le plus haut possible, sans t\'aider des mains. Compte les levées.',
     crunch: 'Ici assis ; toi tu fais pareil à genoux, la corde derrière la tête.',
     goblet: 'Même descente ; pour le goblet, tiens un seul haltère contre la poitrine.',
     revcrunch: 'Ici jambes tendues ; pour le reverse crunch, garde les genoux pliés et ramène-les vers la poitrine en décollant un peu les fesses.'
@@ -318,7 +324,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     pulldown: 'tirage vertical poulie haute', row: 'rowing poulie basse assis', lateral: 'élévations latérales haltères',
     triceps: 'extension triceps poulie haute', curl: 'curl biceps poulie basse barre', hammer: 'curl marteau corde poulie', curldb: 'curl biceps haltères debout', lateralc: 'élévation latérale poulie basse un bras', inclinec: 'développé incliné poulie basse un bras', tricepsdb: 'extension triceps haltère derrière la tête', wristc: 'wrist curl poulie basse', reardeltc: 'oiseau poulie un bras', hammerdb: 'curl marteau haltères',
     wrist: 'flexion des poignets haltères assis', crunch: 'crunch poulie haute à genoux', reardelt: 'oiseau haltères buste penché',
-    goblet: 'goblet squat haltère', legcurl: 'leg curl allongé machine', revcrunch: 'reverse crunch au sol', pullup: 'tractions pronation barre fixe', pushup: 'pompes au sol bonne technique'
+    goblet: 'goblet squat haltère', legcurl: 'leg curl allongé machine', revcrunch: 'reverse crunch au sol', pullup: 'tractions pronation barre fixe', pushup: 'pompes au sol bonne technique', pike: 'pike push up tutorial', compress: 'leg compression seated pike lift'
   };
   var OPEN = {}, flashRec = '';
   function thumbHtml(ex, key) {
@@ -336,23 +342,23 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
   }
   function it(ex, sets, reps, rest, restS) { return { ex: ex, sets: sets, reps: reps, rest: rest, restS: restS }; }
   /* Tests du max chaque jour, en fin de séance (2 séries au max) */
-  var MAXT = it('pullup', 2, 'max', '2–3 min', 150), MAXP = it('pushup', 2, 'max', '2 min', 120);
+  var MAXT = it('pullup', 2, 'max', '2–3 min', 150), MAXP = it('pushup', 2, 'max', '2 min', 120), MAXK = it('pike', 2, 'max', '2 min', 120), MAXC = it('compress', 2, 'max', '90 s', 90);
   var PROG = [
     { k: 'lun', d: 'Lundi', t: 'Haut du corps A', items: [
       it('chest', 4, '6–10', '2–3 min', 150), it('incline', 3, '8–12', '2 min', 120), it('pulldown', 3, '8–12', '2 min', 120),
-      it('row', 3, '8–12', '2 min', 120), it('lateral', 3, '12–20', '60–90 s', 75), it('triceps', 2, '10–15', '60–90 s', 75), MAXT, MAXP] },
+      it('row', 3, '8–12', '2 min', 120), it('lateral', 3, '12–20', '60–90 s', 75), it('triceps', 2, '10–15', '60–90 s', 75), MAXT, MAXP, MAXK, MAXC] },
     { k: 'mar', d: 'Mardi', t: 'Bras, avant-bras et abdos', opt: true, items: [
       it('curl', 3, '8–12', '90 s', 90), it('hammer', 3, '10–15', '90 s', 90), it('wrist', 2, '12–20', '60 s', 60),
-      it('triceps', 3, '10–15', '60–90 s', 75), it('crunch', 3, '10–15', '60–90 s', 75), MAXT, MAXP] },
+      it('triceps', 3, '10–15', '60–90 s', 75), it('crunch', 3, '10–15', '60–90 s', 75), MAXT, MAXP, MAXK, MAXC] },
     { k: 'mer', d: 'Mercredi', t: 'Haut du corps B', items: [
       it('pulldown', 3, '8–12', '2 min', 120), it('row', 3, '8–12', '2 min', 120), it('reardelt', 3, '12–20', '60–90 s', 75),
-      it('curl', 3, '8–12', '90 s', 90), it('wrist', 2, '12–20', '60 s', 60), MAXT, MAXP] },
+      it('curl', 3, '8–12', '90 s', 90), it('wrist', 2, '12–20', '60 s', 60), MAXT, MAXP, MAXK, MAXC] },
     { k: 'jeu', d: 'Jeudi', t: 'Pecs, épaules, triceps et abdos', opt: true, items: [
       it('chest', 3, '8–12', '2 min', 120), it('lateral', 3, '12–20', '60–90 s', 75), it('triceps', 3, '10–15', '60–90 s', 75),
-      it('crunch', 3, '10–15', '60–90 s', 75), MAXT, MAXP] },
+      it('crunch', 3, '10–15', '60–90 s', 75), MAXT, MAXP, MAXK, MAXC] },
     { k: 'ven', d: 'Vendredi', t: 'Jambes, pecs léger et abdos', items: [
       it('goblet', 3, '8–12', '2 min', 120), it('legcurl', 3, '10–15', '90 s', 90), it('chestlight', 2, '10–12', '90 s', 90),
-      it('revcrunch', 3, '12–15', '60–90 s', 75), it('crunch', 3, '10–15', '60–90 s', 75), MAXT, MAXP] }
+      it('revcrunch', 3, '12–15', '60–90 s', 75), it('crunch', 3, '10–15', '60–90 s', 75), MAXT, MAXP, MAXK, MAXC] }
   ];
   /* Séries déjà cochées cette semaine au moment de la création de l'appli */
   var START_DONE = { lun: [3, 3, 3, 3, 3, 2], mer: [3, 3, 3, 2, 2], jeu: [3, 3, 3, 2] };
@@ -449,7 +455,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
         var st = S.done[P.k + '.' + i + '.' + s] || {};
         if (!st.c) all = false; if (!(st.r >= mr)) top = false;
         sets += '<div class="set' + (st.c ? ' on' : '') + '" data-i="' + i + '" data-s="' + s + '"><button type="button" aria-pressed="' + !!st.c + '" aria-label="Série ' + (s + 1) + (st.c ? ' faite' : ' à faire') + '">' + CHECK + '</button>' +
-          '<label>S' + (s + 1) + ' <input type="number" inputmode="numeric" min="0" max="99" value="' + (st.r || '') + '" placeholder="' + (pv && pv.r && pv.r[s] ? pv.r[s] : (mr || 'max')) + '" aria-label="Répétitions série ' + (s + 1) + '"> reps</label></div>';
+          '<label>S' + (s + 1) + ' <input type="number" inputmode="numeric" min="0" max="99" value="' + (st.r || '') + '" placeholder="' + (pv && pv.r && pv.r[s] ? pv.r[s] : (mr || '–')) + '" aria-label="Répétitions série ' + (s + 1) + '"> reps</label></div>';
       }
       var key = P.k + '.' + i, th = thumbHtml(x.ex, key);
       var h = (e.bw && (pos === 0 || !EX[ORD[pos - 1].x.ex].bw) ? '<h3 class="maxsep">Fin de séance : tes max</h3>' : '') + '<article class="card ex' + (all ? ' done' : '') + '" data-ex="' + x.ex + '"><div class="exhead' + (th ? '' : ' noimg') + '">' + th + '<div><h3><span class="n">' + (pos + 1) + '</span>' + esc(e.name) + '</h3>' +
