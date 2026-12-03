@@ -219,7 +219,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     pulldown: { name: 'Tirage vertical (lat pulldown)', load: 35, step: 2.5, unit: 'kg' },
     row: { name: 'Rowing poulie assis', load: 35, step: 2.5, unit: 'kg' },
     lateral: { name: 'Élévations latérales haltères', load: 5, step: 1, unit: 'kg / haltère' },
-    triceps: { name: 'Extension triceps à la poulie', load: 15, step: 2.5, unit: 'kg' },
+    triceps: { name: 'Extension triceps à la corde (poulie haute)', load: 15, step: 2.5, unit: 'kg' },
     curl: { name: 'Curl biceps à la poulie (barre)', load: 15, step: 2.5, unit: 'kg' },
     hammer: { name: 'Curl marteau à la corde', load: 15, step: 2.5, unit: 'kg' },
     curldb: { name: 'Curl biceps haltères', load: null, step: 1, unit: 'kg / haltère', alt: 'curl' },
@@ -248,7 +248,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
   /* Images libres de droits (Wikimedia Commons) et recherches pour voir la machine */
   var PICS = {
     chest: ['chest-1'], chestlight: ['chest-1'], incline: ['incline-1', 'incline-2'], pulldown: ['pulldown-1', 'pulldown-2'],
-    row: ['row-1', 'row-2'], lateral: ['lateral-1', 'lateral-2'], triceps: ['triceps-1', 'triceps-2'], hammer: ['hammer-1', 'hammer-2'],
+    row: ['row-1', 'row-2'], lateral: ['lateral-1', 'lateral-2'], triceps: ['tricepsr-1', 'tricepsr-2'], hammer: ['hammer-1', 'hammer-2'],
     wrist: ['wrist-1'], crunch: ['crunch-1'], curl: ['curl-1', 'curl-2'], revcrunch: ['revcrunch-1', 'revcrunch-2'], reardelt: ['reardelt-1'], goblet: ['goblet-1'], legcurl: ['legcurl-1', 'legcurl-2'],
     curldb: ['curldb-1', 'curldb-2'], hammerdb: ['hammerdb-1', 'hammerdb-2'],
     pullup: ['pullup-1', 'pullup-2'], pushup: ['pushup-1', 'pushup-2'], lateralc: ['lateralc-1', 'lateralc-2'], inclinec: ['inclinec-1', 'inclinec-2'], wristc: ['wristc-1', 'wristc-2'], reardeltc: ['reardeltc-1', 'reardeltc-2'], tricepsdb: ['tricepsdb-1', 'tricepsdb-2']
@@ -352,7 +352,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
   var QUERY = {
     chest: 'chest press machine assis', chestlight: 'chest press machine assis', incline: 'développé incliné haltères',
     pulldown: 'tirage vertical poulie haute', row: 'rowing poulie basse assis', lateral: 'élévations latérales haltères',
-    triceps: 'extension triceps poulie haute', curl: 'curl biceps poulie basse barre', hammer: 'curl marteau corde poulie', curldb: 'curl biceps haltères debout', lateralc: 'élévation latérale poulie basse un bras', inclinec: 'développé incliné poulie basse un bras', tricepsdb: 'extension triceps haltère derrière la tête', wristc: 'wrist curl poulie basse', reardeltc: 'oiseau poulie un bras', hammerdb: 'curl marteau haltères',
+    triceps: 'extension triceps corde poulie haute', curl: 'curl biceps poulie basse barre', hammer: 'curl marteau corde poulie', curldb: 'curl biceps haltères debout', lateralc: 'élévation latérale poulie basse un bras', inclinec: 'développé incliné poulie basse un bras', tricepsdb: 'extension triceps haltère derrière la tête', wristc: 'wrist curl poulie basse', reardeltc: 'oiseau poulie un bras', hammerdb: 'curl marteau haltères',
     wrist: 'flexion des poignets haltères assis', crunch: 'crunch poulie haute à genoux', reardelt: 'oiseau haltères buste penché',
     goblet: 'goblet squat haltère', legcurl: 'leg curl allongé machine', revcrunch: 'reverse crunch au sol', pullup: 'tractions pronation barre fixe', pushup: 'pompes au sol bonne technique', pike: 'pike push up tutorial', compress: 'leg compression seated pike lift'
   };

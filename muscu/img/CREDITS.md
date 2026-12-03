@@ -29,3 +29,4 @@ Elles ont été redimensionnées pour l'appli.
 | reardeltc-1, reardeltc-2 | https://commons.wikimedia.org/wiki/File:Bent_over_lateral_cable_raises_2.svg , https://commons.wikimedia.org/wiki/File:Bent_over_lateral_cable_raises_1.svg |
 | tricepsdb-1, tricepsdb-2 | https://commons.wikimedia.org/wiki/File:One_arm_triceps_extension_with_dumbbell_1.svg , https://commons.wikimedia.org/wiki/File:One_arm_triceps_extension_with_dumbbell_2.svg |
 | lateralc-*, inclinec-*, wristc-* | Schémas dessinés pour cette app |
+| tricepsr-1, tricepsr-2 | https://commons.wikimedia.org/wiki/File:Triceps_pushdown_with_rope_and_cable_1.svg , https://commons.wikimedia.org/wiki/File:Triceps_pushdown_with_rope_and_cable_2.svg |
