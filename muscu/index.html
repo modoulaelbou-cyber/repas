@@ -139,6 +139,10 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
 .pdet summary small { font-weight: 400; color: var(--muted); }
 .nextl { margin: 6px 0 0; font-size: 13.5px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .nextl b { color: var(--accent); }
+.musc .mbtn { font: inherit; font-size: inherit; background: none; border: 0; padding: 6px 2px; color: var(--muted); text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; min-height: 32px; }
+.musc .mbtn.main { color: var(--accent); font-weight: 600; }
+.musc .mbtn[aria-pressed="true"] { color: #D7263D; text-decoration: underline solid; }
+.musc .dot { color: var(--muted); margin: 0 3px; }
 .bodymap { display: flex; align-items: flex-end; gap: 6px; margin: 8px 0 2px; }
 .bodymap figure { margin: 0; text-align: center; }
 .bodymap svg { width: 62px; height: 144px; display: block; }
@@ -191,7 +195,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     <h2>Réglages</h2>
     <label class="toggle">Son à la fin du repos<input type="checkbox" id="optsound"></label>
     <label class="toggle">Garder l'écran allumé pendant la séance<input type="checkbox" id="optwake"></label>
-    <label class="toggle">Afficher le schéma des muscles de chaque exercice<input type="checkbox" id="optmusc"></label>
+    <label class="toggle">Toujours afficher le schéma complet des muscles<input type="checkbox" id="optmusc"></label>
     <p class="tip">Sur iPhone, le son ne joue que si l'appli est ouverte (écran allumé) et que le mode silencieux est coupé.</p>
   </section>
   <section class="foot" aria-label="Semaine et sauvegarde">
@@ -233,7 +237,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     revcrunch: { name: 'Reverse crunch', load: null, step: 0, unit: '' },
     pullup: { name: 'Tractions (max)', load: null, step: 0, unit: '', bw: true },
     pushup: { name: 'Pompes (max)', load: null, step: 0, unit: '', bw: true },
-    pike: { name: 'Pike push-up (max)', load: null, step: 0, unit: '', bw: true },
+    pike: { name: 'Pike push-up (max)', load: null, step: 0, unit: '', bw: true, goal: 15 },
     compress: { name: 'Leg compression (max)', load: null, step: 0, unit: '', bw: true }
   };
   /* Variante aux haltères : même place dans le programme, charge à part */
@@ -294,8 +298,8 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     pullup: [['lats'], ['biceps', 'upperback', 'forearm']], pushup: [['chest'], ['triceps', 'frontdelt', 'abs']],
     pike: [['frontdelt', 'sidedelt'], ['triceps', 'chest', 'traps']], compress: [['abs'], ['quads', 'obliques', 'hams']]
   };
-  function bodySvg(ex) {
-    var r = MREG[ex]; if (!r) return '';
+  function bodySvg(ex, only, lab) {
+    var r = only ? [only, []] : MREG[ex]; if (!r) return '';
     function cl(id) { return r[0].indexOf(id) > -1 ? 'm1' : r[1].indexOf(id) > -1 ? 'm2' : 'm0'; }
     function e(id, cx, cy, rx, ry) { return '<ellipse class="' + cl(id) + '" cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '"/><ellipse class="' + cl(id) + '" cx="' + (100 - cx) + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '"/>'; }
     function pa(id, d) { return '<path class="' + cl(id) + '" d="' + d + '"/>'; }
@@ -309,10 +313,31 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
       e('triceps', 24, 61, 5, 10) + e('forearm', 21, 84, 4.5, 11) + '<rect class="' + cl('lowback') + '" x="44" y="73" width="12" height="22" rx="4"/>' +
       e('glutes', 43, 110, 8, 8) + e('hams', 42.5, 136, 7, 17) + e('calves', 42.5, 170, 5.5, 14);
     return '<div class="bodymap" aria-hidden="true"><figure><svg viewBox="8 2 84 194">' + front + '</svg><figcaption>Face</figcaption></figure><figure><svg viewBox="8 2 84 194">' + back + '</svg><figcaption>Dos</figcaption></figure>' +
-      '<p class="bmleg"><i class="k1"></i>principal<br><i class="k2"></i>secondaire</p></div>';
+      (only ? '<p class="bmleg"><i class="k1"></i>' + esc(lab) + '</p></div>' : '<p class="bmleg"><i class="k1"></i>principal<br><i class="k2"></i>secondaire</p></div>');
   }
-  function mapHtml(ex) { return S.opt.musc === false ? '' : bodySvg(ex); }
-  function muscHtml(ex) { var m = MUSC[ex]; return m ? '<p class="musc"><b>' + esc(m[0]) + '</b>' + (m.length > 1 ? ' · ' + m.slice(1).map(esc).join(' · ') : '') + '</p>' : ''; }
+  function mapHtml(ex) { return S.opt.musc === true ? bodySvg(ex) : ''; }
+  /* Nom de muscle → zones du schéma */
+  function regsOf(lab) {
+    var t = lab.toLowerCase(), r = [];
+    function a(re, ids) { if (re.test(t)) r = r.concat(ids); }
+    a(/pector/, ['chest']); a(/épaules \(avant et côté\)/, ['frontdelt', 'sidedelt']); a(/épaules \(avant\)/, ['frontdelt']); a(/épaules \(côté\)/, ['sidedelt']);
+    a(/arrière des épaules/, ['reardelt']); a(/triceps/, ['triceps']); a(/biceps/, ['biceps']); a(/avant-bras/, ['forearm']);
+    a(/grand dorsal/, ['lats']); a(/milieu du dos|haut du dos|rhombo/, ['upperback']); a(/trapèze/, ['traps']);
+    a(/abdo|gainage/, ['abs']); a(/oblique/, ['obliques']); a(/quadri|fléchisseurs de hanche/, ['quads']); a(/fessier/, ['glutes']);
+    a(/ischio/, ['hams']); a(/mollet/, ['calves']); a(/lombaire/, ['lowback']);
+    return r;
+  }
+  var MSEL = {};
+  function muscHtml(ex, key) {
+    var m = MUSC[ex]; if (!m) return '';
+    var sel = MSEL[key];
+    var h = '<p class="musc">' + m.map(function (lab, j) {
+      var on = sel === j;
+      return '<button type="button" class="mbtn' + (j === 0 ? ' main' : '') + '" data-mu="' + j + '" aria-pressed="' + on + '">' + esc(lab.replace(/\)$/, '').replace(/\($/, '')) + (lab.indexOf('(') > -1 && lab.indexOf(')') < 0 ? ')' : '') + '</button>';
+    }).join('<span class="dot">·</span>') + '</p>';
+    if (sel != null && m[sel]) h += bodySvg(ex, regsOf(m[sel]), m[sel]);
+    return h;
+  }
   var PICNOTE = {
     chest: 'Ta machine est sans doute droite : même principe, tu pousses les poignées devant toi.',
     chestlight: 'Ta machine est sans doute droite : même principe, tu pousses les poignées devant toi.',
@@ -463,9 +488,9 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
           '<label>S' + (s + 1) + ' <input type="number" inputmode="numeric" min="0" max="99" value="' + (st.r || '') + '" placeholder="' + (pv && pv.r && pv.r[s] ? pv.r[s] : (mr || '–')) + '" aria-label="Répétitions série ' + (s + 1) + '"> reps</label></div>';
       }
       var key = P.k + '.' + i, th = thumbHtml(x.ex, key);
-      var h = (e.bw && (pos === 0 || !EX[ORD[pos - 1].x.ex].bw) ? '<h3 class="maxsep">Fin de séance : tes max</h3>' : '') + '<article class="card ex' + (all ? ' done' : '') + '" data-ex="' + x.ex + '"><div class="exhead' + (th ? '' : ' noimg') + '">' + th + '<div><h3><span class="n">' + (pos + 1) + '</span>' + esc(e.name) + '</h3>' +
-        '<p class="meta"><b>' + x.sets + ' × ' + x.reps + '</b> · repos ' + x.rest + (x.mod ? ' · modifié' : '') + '</p>' + muscHtml(x.ex) + (x.bonus ? '<span class="bonus">' + esc(x.bonus) + '</span>' : '') + '</div></div>' + mapHtml(x.ex) + bigHtml(x.ex, key);
-      if (e.bw) { var bst = (S.best || {})[x.ex]; h += '<p class="prev">' + (bst ? 'Record : <b>' + bst.r + ' reps</b> (le ' + bst.d.split('-').reverse().slice(0, 2).join('/') + ')' : 'Note ton max à chaque série : ton record s\'affichera ici.') + (flashRec && flashRec.indexOf(e.name.replace(' (max)', '')) === 0 ? ' · <b>' + esc(flashRec) + '</b>' : '') + '</p>'; }
+      var h = (e.bw && (pos === 0 || !EX[ORD[pos - 1].x.ex].bw) ? '<h3 class="maxsep">Fin de séance : tes max</h3>' : '') + '<article class="card ex' + (all ? ' done' : '') + '" data-ex="' + x.ex + '" data-key="' + key + '"><div class="exhead' + (th ? '' : ' noimg') + '">' + th + '<div><h3><span class="n">' + (pos + 1) + '</span>' + esc(e.name) + '</h3>' +
+        '<p class="meta"><b>' + x.sets + ' × ' + x.reps + '</b> · repos ' + x.rest + (x.mod ? ' · modifié' : '') + '</p>' + muscHtml(x.ex, key) + (x.bonus ? '<span class="bonus">' + esc(x.bonus) + '</span>' : '') + '</div></div>' + mapHtml(x.ex) + bigHtml(x.ex, key);
+      if (e.bw) { var bst = (S.best || {})[x.ex]; h += '<p class="prev">' + (bst ? 'Record : <b>' + bst.r + ' reps</b> (le ' + bst.d.split('-').reverse().slice(0, 2).join('/') + ')' : 'Note ton max à chaque série : ton record s\'affichera ici.') + (e.goal ? ' · Objectif : <b>' + e.goal + ' reps</b>' + (bst && bst.r >= e.goal ? ' ✓ atteint' : bst ? ' (encore ' + (e.goal - bst.r) + ')' : '') : '') + (flashRec && flashRec.indexOf(e.name.replace(' (max)', '')) === 0 ? ' · <b>' + esc(flashRec) + '</b>' : '') + '</p>'; }
       if (S.notes[x.ex]) h += '<p class="note"><b>Note :</b> ' + esc(S.notes[x.ex]) + '</p>';
       if (pv) h += '<p class="prev">Semaine dernière : <b>' + (pv.load != null ? nf(pv.load) + ' ' + e.unit.replace(' / haltère', '') : 'sans charge') + '</b>' + (pv.r && pv.r.some(Boolean) ? ' · ' + pv.r.map(function (r) { return r || '–'; }).join(', ') + ' reps' : ' · ' + pv.c + '/' + pv.n + ' séries') + '</p>';
       if (i === firstLoaded(P) && L > 0) h += warmHtml(e, L);
@@ -579,11 +604,13 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     if (e.target.closest('[data-alt]')) { var bx = baseEx(ex); S.alt[bx] = !S.alt[bx]; if (!S.alt[bx]) delete S.alt[bx]; save(); render(); return; }
     var tb = e.target.closest('[data-big]');
     if (tb) { var bk = tb.getAttribute('data-big'); OPEN[bk] = !OPEN[bk]; render(); return; }
+    var mu = e.target.closest('[data-mu]');
+    if (mu) { var mk = card.getAttribute('data-key'), j = +mu.getAttribute('data-mu'); MSEL[mk] = MSEL[mk] === j ? null : j; render(); return; }
     var nb = e.target.closest('[data-nx]');
     if (nb) {
       var nk = EX[ex].of || ex, a = nb.getAttribute('data-nx'); S.next = S.next || {};
       if (a === 'x') delete S.next[nk];
-      else { var cur = S.next[nk] ? S.next[nk].v : (load(nk) || 0), nv = Math.max(0, Math.round((cur + (a === '+' ? EX[nk].step : -EX[nk].step)) * 100) / 100); if (nv === load(nk)) delete S.next[nk]; else S.next[nk] = { v: nv, d: today() }; }
+      else { var cv = S.next[nk] ? S.next[nk].v : (load(nk) || 0), nv = Math.max(0, Math.round((cv + (a === '+' ? EX[nk].step : -EX[nk].step)) * 100) / 100); if (nv === load(nk)) delete S.next[nk]; else S.next[nk] = { v: nv, d: today() }; }
       save(); render(); return;
     }
     var st = e.target.closest('[data-l]');
@@ -638,7 +665,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     };
     rd.readAsText(f); e.target.value = '';
   });
-  function syncOpts() { $('#optsound').checked = !!S.opt.sound; $('#optwake').checked = !!S.opt.wake; $('#optmusc').checked = S.opt.musc !== false; }
+  function syncOpts() { $('#optsound').checked = !!S.opt.sound; $('#optwake').checked = !!S.opt.wake; $('#optmusc').checked = S.opt.musc === true; }
   $('#optmusc').addEventListener('change', function (e) { S.opt.musc = e.target.checked; save(); render(); });
   $('#optsound').addEventListener('change', function (e) { S.opt.sound = e.target.checked; save(); if (S.opt.sound) { unlockAudio(); beep(); } });
   $('#optwake').addEventListener('change', function (e) { S.opt.wake = e.target.checked; save(); if (!S.opt.wake && wake) { wake.release(); wake = null; } });
