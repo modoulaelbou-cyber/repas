@@ -200,7 +200,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
   </section>
   <section class="foot" aria-label="Semaine et sauvegarde">
     <div class="actions"><button class="mini" type="button" id="newweek">Nouvelle semaine</button><span class="tip" id="nwtip">Décoche toutes les séries, garde les charges et retient ce que tu as fait pour « Semaine dernière ».</span></div>
-    <p class="tip">Images : Wikimedia Commons, licences libres (détails dans img/CREDITS.md). Une charge modifiée change partout où l'exercice revient dans la semaine. Nouvelle semaine : décoche les séries et réactive les séances sautées. Tout reste sur ce téléphone.</p>
+    <p class="tip">Images : Wikimedia Commons, licences libres (détails dans img/CREDITS.md) ; schémas des versions poulie dessinés pour l'app. Une charge modifiée change partout où l'exercice revient dans la semaine. Nouvelle semaine : décoche les séries et réactive les séances sautées. Tout reste sur ce téléphone.</p>
     <div class="actions"><button class="mini" type="button" id="bexp">Exporter une sauvegarde</button><button class="mini" type="button" id="bimp">Importer</button></div>
     <input type="file" id="fimp" accept="application/json,.json" hidden>
     <p class="flash" id="bflash" role="status"></p>
@@ -251,7 +251,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     row: ['row-1', 'row-2'], lateral: ['lateral-1', 'lateral-2'], triceps: ['triceps-1', 'triceps-2'], hammer: ['hammer-1', 'hammer-2'],
     wrist: ['wrist-1'], crunch: ['crunch-1'], curl: ['curl-1', 'curl-2'], revcrunch: ['revcrunch-1', 'revcrunch-2'], reardelt: ['reardelt-1'], goblet: ['goblet-1'], legcurl: ['legcurl-1', 'legcurl-2'],
     curldb: ['curldb-1', 'curldb-2'], hammerdb: ['hammerdb-1', 'hammerdb-2'],
-    pullup: ['pullup-1', 'pullup-2'], pushup: ['pushup-1', 'pushup-2'], lateralc: ['lateral-1', 'lateral-2'], inclinec: ['incline-1', 'incline-2'], wristc: ['wrist-1'], reardeltc: ['reardeltc-1', 'reardeltc-2'], tricepsdb: ['tricepsdb-1', 'tricepsdb-2']
+    pullup: ['pullup-1', 'pullup-2'], pushup: ['pushup-1', 'pushup-2'], lateralc: ['lateralc-1', 'lateralc-2'], inclinec: ['inclinec-1', 'inclinec-2'], wristc: ['wristc-1', 'wristc-2'], reardeltc: ['reardeltc-1', 'reardeltc-2'], tricepsdb: ['tricepsdb-1', 'tricepsdb-2']
   };
   /* Muscles travaillés : le premier est le muscle principal */
   var MUSC = {
@@ -341,9 +341,9 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
   var PICNOTE = {
     chest: 'Ta machine est sans doute droite : même principe, tu pousses les poignées devant toi.',
     chestlight: 'Ta machine est sans doute droite : même principe, tu pousses les poignées devant toi.',
-    lateralc: 'Image aux haltères : même mouvement. À la poulie : poulie en bas, poignée dans la main opposée à la machine, tu montes le bras sur le côté jusqu\'à l\'épaule. Fais un bras puis l\'autre.',
-    inclinec: 'Image aux haltères : même trajectoire. À la poulie : poulie en bas, dos à la machine, un pied devant, pousse en diagonale vers le haut. Un bras puis l\'autre.',
-    wristc: 'Image aux haltères : même mouvement. À la poulie : barre courte sur la poulie basse, avant-bras posés sur les cuisses.',
+    lateralc: 'Poulie en bas, poignée dans la main opposée à la machine, tu montes le bras sur le côté jusqu\'à l\'épaule. Fais un bras puis l\'autre.',
+    inclinec: 'Poulie en bas, dos à la machine, un pied devant, pousse en diagonale vers le haut. Un bras puis l\'autre.',
+    wristc: 'Barre courte sur la poulie basse, avant-bras posés sur les cuisses.',
     compress: 'Assis jambes tendues, mains au sol à côté des genoux : tu décolles les jambes tendues le plus haut possible, sans t\'aider des mains. Compte les levées.',
     crunch: 'Ici assis ; toi tu fais pareil à genoux, la corde derrière la tête.',
     goblet: 'Même descente ; pour le goblet, tiens un seul haltère contre la poitrine.',

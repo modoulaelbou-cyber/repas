@@ -1,8 +1,0 @@
-a|standing cable lateral raise
-b|one arm cable lateral raise
-c|cable wrist curl
-d|wrist curl cable
-e|cable incline chest press
-f|single arm cable press
-g|cable chest press standing
-h|cable crossover low to high
