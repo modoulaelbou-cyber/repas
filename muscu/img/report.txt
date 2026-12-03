@@ -1,0 +1,10 @@
+a-1 | Triceps-pushdown-with-rope-2.gif
+a-2 | Triceps-pushdown-with-rope-1.gif
+a-3 | Triceps pushdown with rope and cable 1.svg
+a-4 | Triceps pushdown with rope and cable 2.svg
+b-1 | Triceps-pushdown-with-rope-1.gif
+b-2 | Triceps-pushdown-with-rope-2.gif
+b-3 | Triceps pushdown with rope and cable 1.svg
+b-4 | Triceps pushdown with rope and cable 2.svg
+c-1 | Triceps pushdown with rope and cable 1.svg
+c-2 | Triceps pushdown with rope and cable 2.svg
