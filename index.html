@@ -368,6 +368,7 @@ body:not([data-view="repas"]) .bar { display: none; }
             <div class="ff"><label for="ffb">Fibres / 100 g</label><input id="ffb" type="number" inputmode="decimal" min="0" max="100" step="0.1" placeholder="Optionnel"></div>
             <div class="ff"><label for="fu">Poids d'une portion (g)</label><input id="fu" type="number" inputmode="decimal" min="0" step="1" placeholder="Optionnel"></div>
             <div class="ff"><label for="fm">Maximum par repas</label><input id="fm" type="number" inputmode="decimal" min="0" step="1" placeholder="Optionnel"></div>
+            <div class="ff"><label for="fdm">Maximum par jour</label><input id="fdm" type="number" inputmode="decimal" min="0" step="1" placeholder="Optionnel (à ne jamais dépasser)"></div>
           </div>
           <p class="tip" style="margin-top:10px">Portion : remplis-la pour un aliment qui se compte (bouteille, pot, tranche). Laisse vide pour un aliment en grammes. Maximum : en portions si l'aliment se compte, sinon en grammes. L'appli ne proposera jamais plus.</p>
           <div class="actions" style="margin-top:12px"><button class="cta" type="submit" id="fsubmit">Ajouter</button><button class="mini" type="button" id="fcancel" hidden>Annuler</button><button class="mini" type="button" id="freset" hidden>Valeurs d'origine</button></div>
@@ -590,6 +591,7 @@ body:not([data-view="repas"]) .bar { display: none; }
   D.forEach(function (it) { it.kcal = it.p * 4 + it.c * 4 + it.f * 9; });
 
   /* Maximum raisonnable par repas : en pièces pour les aliments qui se comptent, en grammes sinon */
+  var DMAXU = { miel: 30 };
   var MAXU = {
     poulet: 250, cuisse: 250, dinde: 250, dindehachee: 250, boeuf5: 250, boeuf15: 200, steak: 250, porc: 250, veau: 250, agneau: 200,
     kebab: 200, nuggets: 200, cordon: 2, jambon: 6, saumon: 200, cabillaud: 250, colin: 250, truite: 200, thon: 2, sardines: 200,
@@ -604,7 +606,7 @@ body:not([data-view="repas"]) .bar { display: none; }
     emmental: 60, mozza: 125, cheddar: 3, chevre: 60, feta: 80, parmesan: 30, comte: 50,
     avocat: 2, mayo: 30, cremelegere: 60, chocolat: 40, nutella: 30, olives: 60, lardons: 100
   };
-  D.forEach(function (it) { var m = MAXU[it.id]; if (m != null) it.max = it.u ? m * it.u[2] : m; });
+  D.forEach(function (it) { var m = MAXU[it.id]; if (m != null) it.max = it.u ? m * it.u[2] : m; if (DMAXU[it.id] != null) it.dmax = DMAXU[it.id]; });
 
   /* Fibres (g / 100 g, moyennes type table Ciqual) */
   var FIB = {
@@ -639,12 +641,14 @@ body:not([data-view="repas"]) .bar { display: none; }
   function lsGet(k, fb) { try { var r = JSON.parse(localStorage.getItem(k)); return r == null ? fb : r; } catch (e) { return fb; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   function setMax(it, m) { m = +m || 0; if (m > 0) it.max = it.u ? m * it.u[2] : m; else delete it.max; }
+  function setDmax(it, m) { m = +m || 0; if (m > 0) it.dmax = it.u ? m * it.u[2] : m; else delete it.dmax; }
+  function dmaxShown(it) { return it.dmax == null ? '' : it.u ? Math.round(it.dmax / it.u[2] * 10) / 10 : Math.round(it.dmax); }
   function maxShown(it) { var m = it.max != null ? it.max : it.u ? 3 * it.u[2] : null; return m == null ? '' : it.u ? Math.round(m / it.u[2] * 10) / 10 : Math.round(m); }
   var CUSTOM = lsGet(FKEY, []); if (!Array.isArray(CUSTOM)) CUSTOM = [];
   function addCustom(c) {
     var u = +c.u > 0 ? +c.u : 0;
     add(c.id, c.name, c.sec, MY, +c.p || 0, +c.c || 0, +c.f || 0, u ? 1 : DEFQ[c.sec], u ? { u: ['portion', 'portions', u], mine: true } : { mine: true });
-    var it = D[D.length - 1]; it.kcal = it.p * 4 + it.c * 4 + it.f * 9; if (+c.fk > 0) it.kc = +c.fk; it.fib = +c.fb || 0; setMax(it, c.max); return it;
+    var it = D[D.length - 1]; it.kcal = it.p * 4 + it.c * 4 + it.f * 9; if (+c.fk > 0) it.kc = +c.fk; it.fib = +c.fb || 0; setMax(it, c.max); setDmax(it, c.dm); return it;
   }
   CUSTOM = CUSTOM.filter(function (c) { return c && c.id && c.name && 'pcle'.indexOf(c.sec) > -1; });
   CUSTOM.forEach(addCustom);
@@ -658,12 +662,13 @@ body:not([data-view="repas"]) .bar { display: none; }
     else if (it.u) { delete it.u; it.def = DEFQ[it.sec]; }
   }
   function applyEdit(it, e) {
-    if (!ORIG[it.id]) ORIG[it.id] = { name: it.name, p: it.p, c: it.c, f: it.f, def: it.def, u: it.u ? it.u.slice() : null, max: it.max, fib: it.fib };
+    if (!ORIG[it.id]) ORIG[it.id] = { name: it.name, p: it.p, c: it.c, f: it.f, def: it.def, u: it.u ? it.u.slice() : null, max: it.max, fib: it.fib, dmax: it.dmax };
     if (+e.fk > 0) it.kc = +e.fk; else delete it.kc;
     if (e.name) it.name = e.name;
     it.p = +e.p || 0; it.c = +e.c || 0; it.f = +e.f || 0; setUnit(it, e.u);
     if (e.fb != null && e.fb !== '') it.fib = +e.fb || 0; else it.fib = ORIG[it.id].fib || 0;
     if (+e.max > 0) setMax(it, e.max); else if (ORIG[it.id].max != null) it.max = ORIG[it.id].max; else delete it.max;
+    if (e.dm != null) setDmax(it, e.dm); else if (ORIG[it.id].dmax != null) it.dmax = ORIG[it.id].dmax; else delete it.dmax;
     it.kcal = it.p * 4 + it.c * 4 + it.f * 9; it.edited = true;
   }
   function restoreOrig(it) {
@@ -671,6 +676,7 @@ body:not([data-view="repas"]) .bar { display: none; }
     it.name = o.name; it.p = o.p; it.c = o.c; it.f = o.f; it.def = o.def;
     if (o.u) it.u = o.u.slice(); else delete it.u;
     if (o.max != null) it.max = o.max; else delete it.max;
+    if (o.dmax != null) it.dmax = o.dmax; else delete it.dmax;
     it.fib = o.fib || 0;
     it.kcal = it.p * 4 + it.c * 4 + it.f * 9; delete it.edited;
   }
@@ -811,7 +817,11 @@ body:not([data-view="repas"]) .bar { display: none; }
   function norm(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
   function has(id) { return state[state.meal].sel.indexOf(id) > -1; }
-  function cap(it) { return it.max != null ? it.max : it.u ? 3 * it.u[2] : CAPDEF[it.sec]; }
+  /* CAPCTX : grammes déjà mangés aujourd'hui ailleurs (autre repas, à côté) pour respecter le maximum par jour */
+  var CAPCTX = {};
+  function capMeal(it) { return it.max != null ? it.max : it.u ? 3 * it.u[2] : CAPDEF[it.sec]; }
+  function cap(it) { var c = capMeal(it); if (it.dmax != null) c = Math.min(c, Math.max(0, it.dmax - (CAPCTX[it.id] || 0))); return c; }
+  function useOf() { var o = {}; for (var i = 0; i < arguments.length; i++) arguments[i].rows.forEach(function (r) { o[r.it.id] = (o[r.it.id] || 0) + r.g; }); return o; }
   function defQty(it) { return it.u ? it.def * it.u[2] : it.def; }
   function secVal(it) { return it.sec === 'p' ? it.p : it.sec === 'c' ? it.c : it.sec === 'l' ? it.f : 0; }
   function kcalOf(t) { return t.p * 4 + t.c * 4 + t.f * 9; }
@@ -853,7 +863,7 @@ body:not([data-view="repas"]) .bar { display: none; }
     items.forEach(function (it) {
       if (s.pins[it.id] != null) q[it.id] = s.pins[it.id];
       else if (isAuto(m, it)) { auto[it.sec].push(it); q[it.id] = 0; }
-      else q[it.id] = defQty(it);
+      else q[it.id] = it.dmax != null ? Math.min(defQty(it), cap(it)) : defQty(it);
     });
     if (tg) {
       for (var k = 0; k < 80; k++) {
@@ -1011,7 +1021,7 @@ body:not([data-view="repas"]) .bar { display: none; }
       var line = esc(sub.join(' · '));
       if (it.note && !it.edited) line += ' · ' + esc(it.note);
       if (it.edited) line += ' · valeurs modifiées';
-      if (row.auto && row.g >= cap(it) - 0.5) line += ' · maximum par repas atteint';
+      if (row.auto && row.g >= cap(it) - 0.5) line += it.dmax != null && cap(it) < capMeal(it) ? ' · limite du jour atteinte' : ' · maximum par repas atteint';
       var tags = '', btn = '';
       if (m === 'sn') tags = '';
       else if (row.auto) tags = '<span class="tag auto">Calculé</span>';
@@ -1083,6 +1093,9 @@ body:not([data-view="repas"]) .bar { display: none; }
       dayGauge('p', A.T.p, P.T.p, g.p, Sn.T.p) + dayGauge('c', A.T.c, P.T.c, g.c, Sn.T.c) + dayGauge('f', A.T.f, P.T.f, g.f, Sn.T.f) + dayGauge('fib', A.T.fib, P.T.fib, state.fibGoal, Sn.T.fib) +
       '<p class="foot">Trait noir = objectif. Barre claire = matin, barre pleine = soir. Les fibres ne sont pas calculées : elles dépendent des aliments choisis.</p>' +
       '<div class="actions"><button class="' + (state.ndArm ? 'cta' : 'mini') + '" type="button" data-act="newday">' + (state.ndArm ? 'Confirmer : vider les 2 repas' : 'Nouvelle journée') + '</button>' + (state.ndArm ? '<button class="mini" type="button" data-act="newdayno">Annuler</button>' : '') + '</div></div>';
+    var dayUse = useOf(A, P, Sn), over = [];
+    for (var uid in dayUse) { var ui = BY[uid]; if (ui && ui.dmax != null && dayUse[uid] > ui.dmax + 0.5) over.push(ui.name + ' : ' + nf(dayUse[uid]) + ' g (max ' + nf(ui.dmax) + ' g)'); }
+    if (over.length) h += '<div class="card"><p class="err">Limite du jour dépassée : ' + over.map(esc).join(' · ') + '. Baisse la quantité fixée ou retire-le d\'un repas.</p></div>';
     h += qualityCard(A, { rows: P.rows.concat(Sn.rows) });
 
     // Carte « repas courant »
@@ -1154,9 +1167,14 @@ body:not([data-view="repas"]) .bar { display: none; }
     /* ce qui est mangé à côté est retiré du matin ; quand le matin est à zéro ou déjà mangé, le reste est retiré du soir */
     var cut = state.am.done ? 0 : 1;
     var H = { p: Math.max(g.p / 2 - cut * Sn.T.p, 0), c: Math.max(g.c / 2 - cut * Sn.T.c, 0), f: Math.max(g.f / 2 - cut * Sn.T.f, 0), ov: { p: 0, c: 0, f: 0 } };
-    var A = solve('am', H), base = state.am.sel.length || state.am.tmp.length ? A.T : H;
+    CAPCTX = useOf(Sn);
+    var A = solve('am', H);
+    CAPCTX = useOf(Sn, A);
+    var base = state.am.sel.length || state.am.tmp.length ? A.T : H;
     var R = remaining({ p: base.p + Sn.T.p, c: base.c + Sn.T.c, f: base.f + Sn.T.f }), P = solve('pm', R);
+    CAPCTX = state.meal === 'am' ? useOf(Sn, P) : state.meal === 'pm' ? useOf(Sn, A) : {};
     renderResult(A, H, R, P, Sn);
+    CAPCTX = {};
     renderBar(A, P, Sn);
     renderSeg();
   }
@@ -1474,7 +1492,7 @@ body:not([data-view="repas"]) .bar { display: none; }
   function openEdit(id) {
     var it = BY[id]; if (!it) return;
     $('#ffood').reset(); $('#fflash').textContent = ''; setMode(it);
-    $('#fn').value = it.name; $('#fs').value = it.sec; $('#fp').value = it.p; $('#fc').value = it.c; $('#fl').value = it.f; $('#fu').value = it.u ? it.u[2] : ''; $('#fm').value = maxShown(it); $('#ffb').value = it.fib || ''; $('#fk').value = it.kc || '';
+    $('#fn').value = it.name; $('#fs').value = it.sec; $('#fp').value = it.p; $('#fc').value = it.c; $('#fl').value = it.f; $('#fu').value = it.u ? it.u[2] : ''; $('#fm').value = maxShown(it); $('#fdm').value = dmaxShown(it); $('#ffb').value = it.fib || ''; $('#fk').value = it.kc || '';
     var d = $('#addfood'); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   function closeEdit() { $('#ffood').reset(); setMode(null); }
@@ -1514,7 +1532,7 @@ body:not([data-view="repas"]) .bar { display: none; }
   $('#ffood').addEventListener('submit', function (e) {
     e.preventDefault();
     var name = $('#fn').value.trim(), fl = $('#fflash');
-    var c = { id: 'u' + Date.now(), name: name, sec: $('#fs').value, p: parseFloat($('#fp').value), c: parseFloat($('#fc').value), f: parseFloat($('#fl').value), u: parseFloat($('#fu').value) || 0, max: parseFloat($('#fm').value) || 0, fb: parseFloat($('#ffb').value) || 0, fk: parseFloat($('#fk').value) || 0 };
+    var c = { id: 'u' + Date.now(), name: name, sec: $('#fs').value, p: parseFloat($('#fp').value), c: parseFloat($('#fc').value), f: parseFloat($('#fl').value), u: parseFloat($('#fu').value) || 0, max: parseFloat($('#fm').value) || 0, dm: parseFloat($('#fdm').value) || 0, fb: parseFloat($('#ffb').value) || 0, fk: parseFloat($('#fk').value) || 0 };
     if (!name || [c.p, c.c, c.f].some(function (v) { return isNaN(v) || v < 0 || v > 100; }) || c.p + c.c + c.f + c.fb > 100) {
       fl.className = 'flash err'; fl.textContent = 'Vérifie les valeurs : elles sont pour 100 g, et leur total ne peut pas dépasser 100.'; return;
     }
@@ -1524,11 +1542,11 @@ body:not([data-view="repas"]) .bar { display: none; }
       var it = BY[state.editId];
       if (it.mine) {
         var cc = CUSTOM.filter(function (x) { return x.id === it.id; })[0];
-        cc.name = c.name; cc.sec = c.sec; cc.p = c.p; cc.c = c.c; cc.f = c.f; cc.u = c.u; cc.max = c.max; cc.fb = c.fb; cc.fk = c.fk; lsSet(FKEY, CUSTOM); if (c.fk > 0) it.kc = c.fk; else delete it.kc;
-        it.name = c.name; it.sec = c.sec; it.fix = c.sec === 'e'; it.p = c.p; it.c = c.c; it.f = c.f; setUnit(it, c.u); setMax(it, c.max); it.fib = c.fb;
+        cc.name = c.name; cc.sec = c.sec; cc.p = c.p; cc.c = c.c; cc.f = c.f; cc.u = c.u; cc.max = c.max; cc.dm = c.dm; cc.fb = c.fb; cc.fk = c.fk; lsSet(FKEY, CUSTOM); if (c.fk > 0) it.kc = c.fk; else delete it.kc;
+        it.name = c.name; it.sec = c.sec; it.fix = c.sec === 'e'; it.p = c.p; it.c = c.c; it.f = c.f; setUnit(it, c.u); setMax(it, c.max); setDmax(it, c.dm); it.fib = c.fb;
         it.kcal = it.p * 4 + it.c * 4 + it.f * 9;
       } else {
-        restoreOrig(it); EDITS[it.id] = { name: c.name, p: c.p, c: c.c, f: c.f, u: c.u, max: c.max, fb: c.fb, fk: c.fk }; lsSet(OKEY, EDITS); applyEdit(it, EDITS[it.id]);
+        restoreOrig(it); EDITS[it.id] = { name: c.name, p: c.p, c: c.c, f: c.f, u: c.u, max: c.max, dm: c.dm, fb: c.fb, fk: c.fk }; lsSet(OKEY, EDITS); applyEdit(it, EDITS[it.id]);
       }
       fl.className = 'flash'; fl.textContent = '« ' + it.name + ' » modifié. Les quantités sont recalculées.';
       closeEdit(); save(); renderFoods(); renderMyList(); renderSaved(); render(); return;
