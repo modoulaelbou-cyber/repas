@@ -528,6 +528,7 @@ body:not([data-view="repas"]) .bar { display: none; }
   add('mangue', 'Mangue', 'c', FR, 0.8, 14, 0.4, 150);
   add('dattes', 'Dattes', 'c', FR, 2, 65, 0.4, 3, { u: ['datte', 'dattes', 25] });
   add('miel', 'Miel', 'c', SU, 0.3, 80, 0, 20);
+  add('malto', 'Maltodextrine', 'c', SU, 0, 97, 0, 1, { u: ['dose', 'doses', 34] });
   add('confiture', 'Confiture', 'c', SU, 0.4, 60, 0.1, 20);
   add('cornflakes', 'Corn flakes', 'c', SU, 7, 84, 0.9, 40);
   add('muesli', 'Muesli', 'c', SU, 10, 65, 6, 50);
@@ -591,7 +592,7 @@ body:not([data-view="repas"]) .bar { display: none; }
   D.forEach(function (it) { it.kcal = it.p * 4 + it.c * 4 + it.f * 9; });
 
   /* Maximum raisonnable par repas : en pièces pour les aliments qui se comptent, en grammes sinon */
-  var DMAXU = { miel: 30 };
+  var DMAXU = { miel: 30, malto: 70 };
   var MAXU = {
     poulet: 250, cuisse: 250, dinde: 250, dindehachee: 250, boeuf5: 250, boeuf15: 200, steak: 250, porc: 250, veau: 250, agneau: 200,
     kebab: 200, nuggets: 200, cordon: 2, jambon: 6, saumon: 200, cabillaud: 250, colin: 250, truite: 200, thon: 2, sardines: 200,
