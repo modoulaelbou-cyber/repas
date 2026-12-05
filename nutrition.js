@@ -30,7 +30,7 @@
     masse: { label: 'Prise de masse maîtrisée', prot: 1.8 },
     perte: { label: 'Perte de graisse', prot: 2.2 }
   };
-  var FAT_PER_KG = 0.9;
+  var FAT_PER_KG = 0.9, FAT_SHARE = 0.27;
   var DAYS = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'];
   var DAY_LABEL = { lun: 'Lundi', mar: 'Mardi', mer: 'Mercredi', jeu: 'Jeudi', ven: 'Vendredi', sam: 'Samedi', dim: 'Dimanche' };
 
@@ -79,13 +79,14 @@
   }
 
   /* Macros d'une journée à partir de ses calories. Protéines et lipides fixes, les glucides prennent le reste. */
-  function macrosFor(kcal, p, w, h) {
+  function macrosFor(kcal, p, w, h, fixF) {
     var g = GOALS[p.goal] || GOALS.recompo;
     var bmi = w / Math.pow(h / 100, 2);
     var refW = bmi > 30 ? 27 * Math.pow(h / 100, 2) : w;      // évite des protéines excessives si IMC élevé
     var P = Math.round(g.prot * refW);
     var F = Math.round(FAT_PER_KG * w);
-    if (F * 9 < kcal * 0.2) F = Math.round(kcal * 0.2 / 9);   // au moins 20 % des calories en lipides
+    if (F * 9 < kcal * FAT_SHARE) F = Math.round(kcal * FAT_SHARE / 9);   // au moins 27 % des calories en lipides (plus facile à manger que tout en glucides)
+    if (fixF > 0) F = fixF;                                     // lipides identiques chaque jour : seuls les glucides suivent l'entraînement
     var C = Math.round((kcal - P * 4 - F * 9) / 4);
     if (C < 50) {                                              // garde un minimum de glucides pour s'entraîner
       F = Math.max(Math.round(0.6 * w), Math.floor((kcal - P * 4 - 50 * 4) / 9));
@@ -112,17 +113,17 @@
     var maint = sumM / 7;
     var adj = goalAdjust(p, maint) + (num(p.adj) || 0);
     var target = maint + adj;
-    var floor = Math.max(target * 0.9, B);
+    var floor = Math.max(target * 0.9, B), avgM = macrosFor(target, p, w, h);
     DAYS.forEach(function (d) {
       var t = target + 0.6 * (days[d].maint - maint);              // les écarts entre jours sont adoucis
       t = clamp(t, floor, target * 1.15);
       days[d].target = t;
-      days[d].macros = macrosFor(t, p, w, h);
+      days[d].macros = macrosFor(t, p, w, h, avgM.f);
     });
     var factor = maint / B;
     var level = factor < 1.4 ? 'Peu actif' : factor < 1.6 ? 'Modérément actif' : factor < 1.8 ? 'Actif' : factor < 2 ? 'Très actif' : 'Extrêmement actif';
     return {
-      weight: w, bmr: B, maint: maint, tdee: maint, adj: adj, target: target, avg: macrosFor(target, p, w, h),
+      weight: w, bmr: B, maint: maint, tdee: maint, adj: adj, target: target, avg: avgM,
       days: days, sessions: sessions, types: Object.keys(types), factor: factor, level: level
     };
   }
@@ -133,7 +134,7 @@
     var w = res.weight, h = num(p.height), B = res.bmr;
     var e = dayExpense(p, w, B, acts, work);
     var t = clamp(res.target + 0.6 * (e.total - res.maint), Math.max(res.target * 0.9, B), res.target * 1.15);
-    var m = macrosFor(t, p, w, h); m.maint = e.total; return m;
+    var m = macrosFor(t, p, w, h, res.avg.f); m.maint = e.total; return m;
   }
 
   /* ---------- Suivi du poids ---------- */
