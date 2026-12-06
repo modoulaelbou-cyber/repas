@@ -65,7 +65,8 @@
     var jobK = work ? base * (JOB[p.job] ? JOB[p.job].k : 0) : 0;
     var dur = num(p.dur); if (isNaN(dur) || dur <= 0) dur = 60;
     var sport = 0;
-    acts.forEach(function (a) { sport += (ACT[a].met - 1) * w * dur / 60; });
+    var durRun = num(p.durRun); if (isNaN(durRun) || durRun <= 0) durRun = 45;   // une sortie de course dure souvent moins qu'une séance
+    acts.forEach(function (a) { sport += (ACT[a].met - 1) * w * (a === 'course' ? durRun : dur) / 60; });
     return { base: base * 1.2, neat: Math.max(stepsK, jobK), sport: sport, total: base * 1.2 + Math.max(stepsK, jobK) + sport };
   }
 

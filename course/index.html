@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101521">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="10K">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Prépa 10 km</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root {
+  --bg: #EEF0F5; --surface: #FFFFFF; --surface2: #E4E8F0; --ink: #101521; --muted: #566075; --line: #D2D8E3;
+  --accent: #D9480F; --ok: #137A4B; --warn: #A25E04; --bad: #B3321F; --on: #FFFFFF;
+  --display: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
+  --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0D1018; --surface: #151A25; --surface2: #202738; --ink: #EDF0F7; --muted: #9AA3B8; --line: #2A3245;
+    --accent: #FF8F5A; --ok: #5BD494; --warn: #F0A843; --bad: #FF8A7A; --on: #0D1018; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.45 var(--body);
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 60px max(16px, env(safe-area-inset-left, 0px)); }
+main { max-width: 640px; margin: 0 auto; }
+h1 { font: 700 34px/1 var(--display); text-transform: uppercase; letter-spacing: .01em; margin: 6px 0 4px; }
+h2 { font: 700 21px/1.1 var(--display); text-transform: uppercase; letter-spacing: .02em; margin: 0 0 10px; }
+.sub { color: var(--muted); margin: 0 0 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 0 0 14px; }
+.big { font: 700 44px/1 var(--display); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.stats div { text-align: center; }
+.stats b { display: block; font: 700 28px/1 var(--display); }
+.stats span { font-size: 12.5px; color: var(--muted); }
+.bar { height: 8px; background: var(--surface2); border-radius: 6px; overflow: hidden; margin-top: 12px; }
+.bar i { display: block; height: 100%; background: var(--accent); }
+.wnav { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
+.wnav button { min-width: 44px; min-height: 44px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 20px var(--body); cursor: pointer; }
+.wnav .wt { flex: 1; text-align: center; }
+.wnav .wt b { display: block; font: 700 22px/1.1 var(--display); text-transform: uppercase; }
+.wnav .wt span { font-size: 13px; color: var(--muted); }
+.wnav .today { font-size: 14px; padding: 0 10px; }
+.day { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.day.on { border-color: var(--accent); }
+.day.done { opacity: .62; }
+.day .chk { width: 34px; height: 34px; flex: none; border-radius: 50%; border: 2px solid var(--muted); background: transparent; color: var(--on); font-size: 18px; cursor: pointer; }
+.day.done .chk { background: var(--ok); border-color: var(--ok); }
+.day .info { flex: 1; cursor: pointer; min-height: 44px; }
+.day .dn { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.day .dn .tg { background: var(--accent); color: var(--on); border-radius: 4px; padding: 0 6px; margin-left: 6px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.day .tt { font-weight: 600; font-size: 17px; }
+.day .mt { font-size: 13.5px; color: var(--muted); }
+.day .arr { color: var(--muted); font-size: 22px; cursor: pointer; padding: 0 4px; }
+.det { border-top: 1px dashed var(--line); margin-top: 0; padding: 12px 14px 14px; }
+.det ol { margin: 0 0 10px; padding-left: 20px; }
+.det li { margin: 0 0 6px; }
+.det .why { font-size: 14px; color: var(--muted); margin: 8px 0; }
+.det .pace { color: var(--accent); font-weight: 600; white-space: nowrap; }
+.det .tips { font-size: 14px; margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
+.row2 { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: flex-end; }
+.row2 label { display: flex; flex-direction: column; font-size: 12.5px; color: var(--muted); gap: 3px; flex: 1; min-width: 90px; }
+input, textarea { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-height: 44px; }
+textarea { width: 100%; min-height: 60px; resize: vertical; }
+.btn { min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 15px var(--body); cursor: pointer; }
+.btn.cta { background: var(--accent); border-color: var(--accent); color: var(--on); }
+.rest { font-size: 14px; color: var(--muted); padding: 2px 4px 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+td, th { padding: 8px 4px; border-bottom: 1px solid var(--line); text-align: left; }
+th { font-size: 12.5px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+td.r, th.r { text-align: right; }
+.flash { color: var(--ok); font-weight: 600; margin: 8px 0 0; }
+.note { font-size: 13.5px; color: var(--muted); }
+details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; }
+.weeks { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.weeks button { min-height: 44px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface2); color: var(--ink); font: 600 14px var(--body); cursor: pointer; position: relative; }
+.weeks button.full { background: var(--ok); color: var(--on); border-color: var(--ok); }
+.weeks button.cur { outline: 2px solid var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Prépa 10 km</h1>
+  <p class="sub">adidas 10K Paris · dimanche 23 mai 2027 · objectif sous 55 min</p>
+
+  <section class="card" id="top"></section>
+  <div class="wnav"><button type="button" data-w="-1" aria-label="Semaine précédente">‹</button><div class="wt" id="wtitle"></div><button type="button" data-w="1" aria-label="Semaine suivante">›</button></div>
+  <div id="days"></div>
+
+  <section class="card" id="paces"></section>
+  <section class="card" id="prog"></section>
+
+  <section class="card">
+    <details>
+      <summary>Les règles du plan</summary>
+      <ol>
+        <li><b>80 % de tes kilomètres en footing lent.</b> Si tu ne peux pas parler, tu vas trop vite.</li>
+        <li><b>Séance ratée : tu ne la rattrapes pas</b>, tu passes à la suivante.</li>
+        <li><b>Douleur plus de 3 jours</b> (tibia, genou, tendon d'Achille) : 3 jours sans courir.</li>
+        <li><b>Vraies chaussures de running</b>, à changer vers 600 à 800 km.</li>
+        <li><b>7 h de sommeil minimum.</b></li>
+        <li><b>Vendredi :</b> course d'abord, jambes en muscu ensuite. Jambes à −20 % dès le 1er mai, rien la semaine de la course.</li>
+        <li><b>App repas :</b> ajoute « Course » les jours où tu cours (Profil → Ma semaine : lundi, mercredi, vendredi, dimanche).</li>
+      </ol>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>Sauvegarde</h2>
+    <p class="note">Tes données restent sur ce téléphone. Exporte-les de temps en temps.</p>
+    <div class="row2"><button class="btn" type="button" id="exp">Exporter</button><label class="btn" style="display:inline-flex;align-items:center;flex:0;min-width:0">Importer<input type="file" id="imp" accept="application/json" hidden></label></div>
+    <p class="flash" id="sflash"></p>
+  </section>
+</main>
+<script>
+(function () {
+  'use strict';
+  var $ = function (q) { return document.querySelector(q); };
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function nf(x, d) { return Number(x).toLocaleString('fr-FR', { maximumFractionDigits: d || 0 }); }
+
+  /* ---------- Le plan (24 semaines, du lundi 7 décembre 2026 au dimanche 23 mai 2027) ---------- */
+  var START = new Date(2026, 11, 7), RACE = new Date(2027, 4, 23);
+  var F = function (km, x) { return { t: 'foot', km: km, x: x || 0 }; };
+  var L = function (km, fin) { return { t: 'long', km: km, fin: fin || 0 }; };
+  var I = function (n, d, rec) { return { t: 'int', n: n, d: d, rec: rec }; };
+  var S = function (n, min, rec) { return { t: 'seuil', n: n, min: min, rec: rec }; };
+  var SC = function (min) { return { t: 'seuilc', min: min }; };
+  var A = function (n, km, rec, adj) { return { t: 'as10', n: n, km: km, rec: rec, adj: adj || 0 }; };
+  var T5 = { t: 'test5' }, T10 = { t: 'test10' }, RACEDAY = { t: 'race' };
+  var DK = ['lun', 'mer', 'ven', 'dim'], DOFF = { lun: 0, mer: 2, ven: 4, dim: 6 }, DLAB = { lun: 'Lundi', mer: 'Mercredi', ven: 'Vendredi', dim: 'Dimanche' };
+  function W(ph, lun, mer, ven, dim) { return { ph: ph, lun: lun, mer: mer, ven: ven, dim: dim }; }
+  var PLAN = [
+    W(1, L(7), F(6, 6), F(5), null),
+    W(1, L(8), T5, F(5), null),
+    W(1, L(9), I(10, 200, 90), F(6), null),
+    W(1, L(7), F(6, 6), F(5), null),
+    W(2, L(10), I(8, 400, 90), S(3, 6, 120), F(5)),
+    W(2, L(11), I(10, 400, 90), S(3, 7, 120), F(5)),
+    W(2, L(12), I(6, 800, 120), S(3, 8, 120), F(6)),
+    W(2, L(9), I(6, 400, 90), F(6, 6), F(5)),
+    W(2, L(12), T5, S(2, 12, 180), F(6)),
+    W(2, L(13), I(5, 1000, 120), S(4, 6, 90), F(6)),
+    W(2, L(14), I(12, 400, 75), S(2, 15, 180), F(7)),
+    W(2, L(10), I(6, 800, 120), F(6), F(5)),
+    W(3, L(14, 2), I(6, 1000, 90), A(3, 2, 120), F(7)),
+    W(3, L(15), I(4, 1600, 150), SC(20), F(7)),
+    W(3, L(15, 3), T5, A(2, 3, 180), F(8)),
+    W(3, L(12), I(8, 400, 90), F(7), F(6)),
+    W(3, L(16), I(5, 1200, 120), A(4, 2, 90), F(8)),
+    W(3, L(16, 5), I(10, 400, 75), SC(25), F(8)),
+    W(3, L(14), I(6, 1000, 75), A(2, 4, 120), F(8)),
+    W(3, T10, F(6), I(6, 400, 90), F(6)),
+    W(4, L(16, 6), I(5, 1000, 60), A(3, 3, 120), F(8)),
+    W(4, L(14), I(8, 600, 90), A(2, 4, 120), F(7)),
+    W(4, L(10), A(5, 1, 120, -5), F(6, 6), F(5)),
+    W(4, F(6, 4), A(3, 1, 120), F(4, 3), RACEDAY)
+  ];
+  var PHASE = { 1: 'Phase 1 · Les bases', 2: 'Phase 2 · Le moteur', 3: 'Phase 3 · L\'allure de course', 4: 'Phase 4 · Affûtage' };
+  var RECUP = { 4: 1, 8: 1, 12: 1, 16: 1, 20: 1 };
+
+  /* ---------- État ---------- */
+  var KEY = 'course10k-v1';
+  var ST;
+  try { ST = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { ST = {}; }
+  ST.done = ST.done || {}; ST.tests = ST.tests || [];
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) {} }
+
+  function dayDate(w, d) { var x = new Date(START); x.setDate(x.getDate() + w * 7 + DOFF[d]); return x; }
+  function fdate(x) { return x.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); }
+  function iso(x) { var z = function (n) { return (n < 10 ? '0' : '') + n; }; return x.getFullYear() + '-' + z(x.getMonth() + 1) + '-' + z(x.getDate()); }
+  var TODAY = new Date(); TODAY.setHours(0, 0, 0, 0);
+  function curWeek() { var w = Math.floor((TODAY - START) / (7 * 864e5)); return Math.max(0, Math.min(23, w)); }
+  var VIEW = curWeek(), OPEN = {}, FLASH = '';
+
+  /* ---------- Allures : tout part du dernier test (allure 5 km, en s/km) ---------- */
+  function p5() {
+    var t = ST.tests[ST.tests.length - 1];
+    if (!t) return { v: 408, est: true };                       /* estimation : 5 km en 34:00 */
+    return { v: t.type === '10' ? t.sec / 2.085 / 5 : t.sec / 5, est: false };
+  }
+  function mmss(s) { s = Math.round(s); var m = Math.floor(s / 60), r = s % 60; return m + ':' + (r < 10 ? '0' : '') + r; }
+  function hms(s) { s = Math.round(s); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60; return h ? h + ':' + (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r : mmss(s); }
+  function P() {
+    var b = p5().v;
+    return { foot: [b + 85, b + 115], seuil: b + 17, int: b - 15, as10: b + 12, b: b };
+  }
+  function pr(x) { return '<span class="pace">' + mmss(x) + ' /km</span>'; }
+  function prr(a) { return '<span class="pace">' + mmss(a[0]) + ' – ' + mmss(a[1]) + ' /km</span>'; }
+
+  /* ---------- Description de chaque séance ---------- */
+  var WU = 2.2, CD = 1.5; /* km d'échauffement (15 min) et de retour au calme (10 min), environ */
+  function info(s) {
+    var p = P(), fm = (p.foot[0] + p.foot[1]) / 2, o = { steps: [], tips: [] };
+    function wu() { o.steps.push('Échauffement : 15 min de footing à ' + prr(p.foot) + ', puis 4 lignes droites de 20 s en accélérant.'); }
+    function cd() { o.steps.push('Retour au calme : 10 min de footing très lent, puis étirements légers.'); }
+    if (s.t === 'foot') {
+      o.title = 'Footing ' + s.km + ' km' + (s.x ? ' + ' + s.x + ' lignes droites' : ''); o.km = s.km; o.sec = s.km * fm;
+      o.steps.push(s.km + ' km à ' + prr(p.foot) + '. Tu dois pouvoir parler en phrases complètes.');
+      if (s.x) o.steps.push('À la fin : ' + s.x + ' lignes droites de 20 s, rapides mais relâchées. Reviens en marchant entre chaque.');
+      o.why = 'Construire ton endurance et récupérer. Lent = efficace : c\'est là que ton cœur et tes jambes progressent sans te casser.';
+      o.tips.push('Trop lent ? C\'est normal. Si tu dépasses le haut de la fourchette, ralentis.');
+    } else if (s.t === 'long') {
+      o.title = 'Sortie longue ' + s.km + ' km' + (s.fin ? ' (fin à allure 10 km)' : ''); o.km = s.km; o.sec = (s.km - s.fin) * fm + s.fin * p.as10;
+      o.steps.push((s.km - s.fin) + ' km à ' + prr(p.foot) + ', réguliers du début à la fin.');
+      if (s.fin) o.steps.push('Les ' + s.fin + ' derniers km à ton allure 10 km : ' + pr(p.as10) + '.');
+      o.why = 'La séance la plus importante de la semaine : elle t\'apprend à tenir longtemps.' + (s.fin ? ' La fin rapide t\'habitue à garder l\'allure en étant fatigué.' : '');
+      if (s.km >= 12) o.tips.push('Plus de 12 km : prends de l\'eau, et 1 dose de maltodextrine dans la gourde.');
+      o.tips.push('Mange un repas avec des glucides 2 à 3 h avant.');
+    } else if (s.t === 'int') {
+      var rep = s.d / 1000 * p.int, km = WU + CD + s.n * s.d / 1000 + s.n * s.rec / 60 * 0.15;
+      o.title = s.n + ' × ' + (s.d >= 1000 ? nf(s.d / 1000, 1) + ' km' : s.d + ' m') + ' rapides'; o.km = Math.round(km); o.sec = 25 * 60 + s.n * (rep + s.rec);
+      wu();
+      o.steps.push(s.n + ' fois ' + (s.d >= 1000 ? nf(s.d / 1000, 1) + ' km' : s.d + ' m') + ' à ' + pr(p.int) + ', soit environ <b>' + mmss(rep) + '</b> par répétition.');
+      o.steps.push('Entre chaque : ' + mmss(s.rec).replace(':00', ' min') + ' de trot très lent (ou de marche).');
+      cd();
+      o.why = 'Le fractionné augmente ta vitesse maximale : ton allure 10 km deviendra plus facile.';
+      o.tips.push('Les dernières répétitions doivent être aussi rapides que les premières. Si tu ralentis beaucoup, tu es parti trop vite.');
+      o.tips.push('Une dose de maltodextrine pendant ou juste après la séance.');
+    } else if (s.t === 'seuil' || s.t === 'seuilc') {
+      var tot = s.t === 'seuil' ? s.n * s.min : s.min;
+      o.title = s.t === 'seuil' ? s.n + ' × ' + s.min + ' min au seuil' : s.min + ' min au seuil sans pause'; o.km = Math.round(WU + CD + tot * 60 / p.seuil + (s.rec ? s.n * 0.3 : 0)); o.sec = 25 * 60 + tot * 60 + (s.n ? (s.n - 1) * s.rec : 0);
+      wu();
+      o.steps.push((s.t === 'seuil' ? s.n + ' fois ' + s.min + ' min' : s.min + ' min sans t\'arrêter') + ' à ' + pr(p.seuil) + '. Effort « dur mais contrôlé » : tu peux dire 3 ou 4 mots, pas plus.');
+      if (s.t === 'seuil') o.steps.push('Entre chaque : ' + (s.rec / 60) + ' min de trot lent.');
+      cd();
+      o.why = 'Le seuil repousse le moment où tu « exploses » : c\'est ce qui te fait tenir l\'allure sur 10 km.';
+      o.tips.push('Le vendredi, cours avant la muscu des jambes, jamais après.');
+    } else if (s.t === 'as10') {
+      var pa = p.as10 + (s.adj || 0);
+      o.title = s.n + ' × ' + s.km + ' km à allure 10 km'; o.km = Math.round(WU + CD + s.n * s.km + s.n * 0.3); o.sec = 25 * 60 + s.n * (s.km * pa + s.rec);
+      wu();
+      o.steps.push(s.n + ' fois ' + s.km + ' km à ' + pr(pa) + (s.adj ? ' (un peu plus vite que l\'allure de course)' : ' : exactement l\'allure du jour J') + ', soit <b>' + mmss(s.km * pa) + '</b> par bloc.');
+      o.steps.push('Entre chaque : ' + (s.rec / 60) + ' min de trot lent.');
+      cd();
+      o.why = 'Tu graves l\'allure de course dans tes jambes. Le jour J, elle te paraîtra naturelle.';
+      o.tips.push('Regarde ta montre souvent : ni plus vite, ni plus lent. La régularité compte plus que la vitesse.');
+    } else if (s.t === 'test5' || s.t === 'test10') {
+      var k = s.t === 'test5' ? 5 : 10;
+      o.title = 'TEST ' + k + ' km à fond'; o.km = k + WU + CD; o.sec = 25 * 60 + k * (k === 5 ? p.b : p.as10); o.test = k;
+      wu();
+      o.steps.push(k + ' km le plus vite possible, mais réguliers : pars à ' + pr(k === 5 ? p.b + 5 : p.as10) + ' et accélère seulement sur le dernier km.');
+      cd();
+      o.why = 'Ce test recalcule toutes tes allures pour les semaines suivantes. Entre ton temps ci-dessous.';
+      o.tips.push('Sur un parcours plat que tu connais. Pas de séance dure la veille.');
+    } else if (s.t === 'race') {
+      o.title = 'adidas 10K Paris'; o.km = 10; o.sec = 10 * p.as10; o.test = 10;
+      o.steps.push('Matin : mange 3 h avant (pain, miel, banane). Une demi-dose de maltodextrine 30 min avant le départ.');
+      o.steps.push('Échauffement : 10 min de footing et 3 accélérations, 20 min avant ton départ.');
+      o.steps.push('Km 1 à 3 : pas plus vite que ' + pr(p.as10 + 5) + '. Reste derrière le meneur d\'allure.');
+      o.steps.push('Km 4 à 8 : ' + pr(p.as10) + ', régulier.');
+      o.steps.push('Km 9 et 10 : tout ce qu\'il te reste.');
+      o.why = 'Temps visé avec tes allures actuelles : <b>' + hms(10 * p.as10) + '</b>.';
+      o.tips.push('Rien de nouveau le jour J : ni chaussures, ni nourriture, ni boisson.');
+    }
+    return o;
+  }
+
+  /* ---------- Rendu ---------- */
+  function key(w, d) { return w + '-' + d; }
+  function weekKm(w, onlyDone) { var t = 0; DK.forEach(function (d) { var s = PLAN[w][d]; if (s && (!onlyDone || (ST.done[key(w, d)] || {}).c)) t += info(s).km; }); return t; }
+  function weekCount(w) { var n = 0, d = 0; DK.forEach(function (k) { if (PLAN[w][k]) { n++; if ((ST.done[key(w, k)] || {}).c) d++; } }); return [d, n]; }
+
+  function renderTop() {
+    var days = Math.ceil((RACE - TODAY) / 864e5), all = 0, done = 0, km = 0;
+    PLAN.forEach(function (_, w) { var c = weekCount(w); all += c[1]; done += c[0]; km += weekKm(w, true); });
+    $('#top').innerHTML = '<div class="stats"><div><b>' + (days > 0 ? 'J-' + days : days === 0 ? 'Jour J' : 'Fini') + '</b><span>avant la course</span></div><div><b>' + done + ' / ' + all + '</b><span>séances faites</span></div><div><b>' + nf(km) + '</b><span>km courus (plan)</span></div></div><div class="bar"><i style="width:' + (all ? done / all * 100 : 0) + '%"></i></div>';
+  }
+
+  function renderWeek() {
+    var w = VIEW, c = weekCount(w), dates = fdate(dayDate(w, 'lun')) + ' → ' + fdate(dayDate(w, 'dim'));
+    $('#wtitle').innerHTML = '<b>Semaine ' + (w + 1) + ' / 24' + (RECUP[w + 1] ? ' · récup' : '') + '</b><span>' + PHASE[PLAN[w].ph] + ' · ' + dates + ' · ' + c[0] + '/' + c[1] + ' faites · ' + nf(weekKm(w)) + ' km</span>' + (w !== curWeek() ? '<br><button type="button" class="btn today" data-w="0">Revenir à cette semaine</button>' : '');
+    var h = '';
+    DK.forEach(function (d) {
+      var s = PLAN[w][d]; if (!s) { h += '<p class="rest">' + DLAB[d] + ' ' + fdate(dayDate(w, d)) + ' : pas de course cette semaine.</p>'; return; }
+      var k = key(w, d), st = ST.done[k] || {}, o = info(s), isToday = iso(dayDate(w, d)) === iso(TODAY);
+      var tag = s.t === 'test5' || s.t === 'test10' ? 'TEST' : s.t === 'race' ? 'COURSE' : isToday ? "aujourd'hui" : '';
+      h += '<article class="card day' + (st.c ? ' done' : '') + (isToday ? ' on' : '') + '" data-k="' + k + '" style="margin-bottom:0;border-bottom-left-radius:' + (OPEN[k] ? 0 : 12) + 'px;border-bottom-right-radius:' + (OPEN[k] ? 0 : 12) + 'px">' +
+        '<button type="button" class="chk" data-c="' + k + '" aria-pressed="' + !!st.c + '" aria-label="Séance faite">' + (st.c ? '✓' : '') + '</button>' +
+        '<div class="info" data-o="' + k + '"><div class="dn">' + DLAB[d] + ' ' + fdate(dayDate(w, d)) + (tag ? '<span class="tg">' + tag + '</span>' : '') + '</div><div class="tt">' + o.title + '</div><div class="mt">≈ ' + nf(o.km) + ' km · ≈ ' + Math.round(o.sec / 60) + ' min' + (st.c && st.time ? ' · fait en ' + esc(st.time) : '') + '</div></div>' +
+        '<span class="arr" data-o="' + k + '">' + (OPEN[k] ? '▴' : '▾') + '</span></article>';
+      if (OPEN[k]) {
+        h += '<div class="card det" style="border-top-left-radius:0;border-top-right-radius:0">' + '<ol>' + o.steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>' +
+          '<p class="why"><b>Pourquoi :</b> ' + o.why + '</p>' + (o.tips.length ? '<ul class="tips">' + o.tips.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '') +
+          (o.test ? '<div class="row2"><label>Ton temps sur ' + o.test + ' km (mm:ss)<input type="text" inputmode="numeric" placeholder="' + (o.test === 5 ? '31:30' : '1:02:00') + '" data-tt="' + k + '" data-km="' + o.test + '" value="' + esc(st.res || '') + '"></label><button type="button" class="btn cta" data-ts="' + k + '">Enregistrer</button></div>' : '') +
+          '<div class="row2"><label>Temps réel (facultatif)<input type="text" data-f="time" data-k="' + k + '" value="' + esc(st.time || '') + '" placeholder="45:00"></label><label>Km réels<input type="text" inputmode="decimal" data-f="km" data-k="' + k + '" value="' + esc(st.km || '') + '" placeholder="' + nf(o.km) + '"></label></div>' +
+          '<div class="row2"><label style="min-width:100%">Note (sensations, douleur…)<textarea data-f="note" data-k="' + k + '">' + esc(st.note || '') + '</textarea></label></div>' +
+          (FLASH && FLASH.k === k ? '<p class="flash">' + esc(FLASH.t) + '</p>' : '') + '</div>';
+      }
+      h += '<div style="height:10px"></div>';
+    });
+    h += '<p class="rest">Mardi MMA · Jeudi grappling · Samedi Amazon : pas de course.</p>';
+    $('#days').innerHTML = h; FLASH = '';
+  }
+
+  function renderPaces() {
+    var p = P(), t = p5(), last = ST.tests[ST.tests.length - 1];
+    var h = '<h2>Tes allures</h2><p class="note">' + (t.est ? 'Pas encore de test : allures estimées pour un 5 km en 34:00. Fais le test du mercredi 16 décembre.' : 'Calculées avec ton test du ' + fdate(new Date(last.d + 'T12:00:00')) + ' (' + last.type + ' km en ' + mmss(last.sec) + ').') + '</p>';
+    h += '<table><tr><th>Séance</th><th class="r">Allure</th></tr>' +
+      '<tr><td>Footing, sortie longue</td><td class="r">' + prr(p.foot) + '</td></tr>' +
+      '<tr><td>Seuil</td><td class="r">' + pr(p.seuil) + '</td></tr>' +
+      '<tr><td>Fractionné</td><td class="r">' + pr(p.int) + '</td></tr>' +
+      '<tr><td><b>Allure 10 km</b></td><td class="r">' + pr(p.as10) + '</td></tr></table>';
+    h += '<p class="note" style="margin-top:10px">Temps prévu sur 10 km aujourd\'hui : <b>' + hms(10 * p.as10) + '</b> · Objectif : <b>sous 55:00</b> (5:30 /km).</p>';
+    h += '<details><summary>Ajouter un test à la main</summary><div class="row2"><label>Distance<input type="text" id="mt-km" value="5" inputmode="numeric"></label><label>Temps (mm:ss)<input type="text" id="mt-time" placeholder="33:48"></label><button class="btn cta" type="button" id="mt-ok">Ajouter</button></div></details>';
+    $('#paces').innerHTML = h;
+  }
+
+  function renderProg() {
+    var h = '<h2>Les 24 semaines</h2><div class="weeks">';
+    PLAN.forEach(function (_, w) { var c = weekCount(w); h += '<button type="button" data-gw="' + w + '" class="' + (c[0] === c[1] ? 'full' : '') + (w === VIEW ? ' cur' : '') + '">S' + (w + 1) + '<br><small>' + c[0] + '/' + c[1] + '</small></button>'; });
+    h += '</div>';
+    if (ST.tests.length) h += '<table style="margin-top:12px"><tr><th>Test</th><th class="r">Temps</th><th class="r">Allure</th></tr>' + ST.tests.map(function (t) { return '<tr><td>' + fdate(new Date(t.d + 'T12:00:00')) + ' · ' + t.type + ' km</td><td class="r">' + mmss(t.sec) + '</td><td class="r">' + mmss(t.sec / +t.type) + ' /km</td></tr>'; }).join('') + '</table>';
+    $('#prog').innerHTML = h;
+  }
+
+  function render() { renderTop(); renderWeek(); renderPaces(); renderProg(); }
+
+  function parseTime(v) {
+    var p = String(v).trim().replace(/h/i, ':').replace(/[^\d:]/g, '').split(':').filter(function (x) { return x !== ''; }).map(Number);
+    if (!p.length || p.some(isNaN)) return 0;
+    return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : p[0] * 60;
+  }
+  function addTest(km, sec, d) {
+    if (!sec || (km !== 5 && km !== 10)) return false;
+    ST.tests = ST.tests.filter(function (t) { return !(t.d === d && t.type === String(km)); });
+    ST.tests.push({ d: d, type: String(km), sec: sec }); ST.tests.sort(function (a, b) { return a.d < b.d ? -1 : 1; });
+    save(); return true;
+  }
+
+  document.addEventListener('click', function (e) {
+    var b;
+    if ((b = e.target.closest('[data-w]'))) { var dv = +b.getAttribute('data-w'); VIEW = dv === 0 ? curWeek() : Math.max(0, Math.min(23, VIEW + dv)); OPEN = {}; render(); return; }
+    if ((b = e.target.closest('[data-gw]'))) { VIEW = +b.getAttribute('data-gw'); OPEN = {}; render(); window.scrollTo({ top: $('.wnav').offsetTop - 10, behavior: 'smooth' }); return; }
+    if ((b = e.target.closest('[data-c]'))) { var k = b.getAttribute('data-c'), st = ST.done[k] || {}; st.c = !st.c; ST.done[k] = st; save(); render(); return; }
+    if ((b = e.target.closest('[data-o]'))) { var k2 = b.getAttribute('data-o'); OPEN[k2] = !OPEN[k2]; renderWeek(); return; }
+    if ((b = e.target.closest('[data-ts]'))) {
+      var k3 = b.getAttribute('data-ts'), inp = document.querySelector('[data-tt="' + k3 + '"]'), km = +inp.getAttribute('data-km'), sec = parseTime(inp.value);
+      var wd = k3.split('-'), d = iso(dayDate(+wd[0], wd[1]));
+      if (sec < 600) { FLASH = { k: k3, t: 'Temps invalide : écris par exemple 31:30 ou 1:02:00.' }; renderWeek(); return; }
+      addTest(km, sec, d); var st3 = ST.done[k3] || {}; st3.c = true; st3.res = inp.value; st3.time = st3.time || inp.value; ST.done[k3] = st3; save();
+      FLASH = { k: k3, t: 'Enregistré : toutes tes allures sont recalculées.' }; render(); return;
+    }
+    if (e.target.id === 'mt-ok') {
+      var km2 = +$('#mt-km').value, sec2 = parseTime($('#mt-time').value);
+      if (addTest(km2, sec2, iso(TODAY))) render(); else alert('Distance 5 ou 10, temps du type 33:48.');
+      return;
+    }
+    if (e.target.id === 'exp') {
+      var blob = new Blob([JSON.stringify({ app: 'course10k', v: 1, data: ST }, null, 1)], { type: 'application/json' }), a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'prepa-10k-' + iso(TODAY) + '.json'; a.click(); $('#sflash').textContent = 'Fichier exporté.'; return;
+    }
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target, f = t.getAttribute('data-f');
+    if (f) { var k = t.getAttribute('data-k'), st = ST.done[k] || {}; st[f] = t.value.trim(); if (f !== 'note' && st[f]) st.c = true; ST.done[k] = st; save(); renderTop(); renderProg(); return; }
+    if (t.id === 'imp' && t.files[0]) {
+      var r = new FileReader(); r.onload = function () { try { var d = JSON.parse(r.result); if (d.app !== 'course10k') throw 0; ST = d.data; ST.done = ST.done || {}; ST.tests = ST.tests || []; save(); render(); $('#sflash').textContent = 'Données importées.'; } catch (x) { $('#sflash').textContent = 'Fichier invalide.'; } };
+      r.readAsText(t.files[0]);
+    }
+  });
+
+  render();
+  /* ouvre la séance du jour */
+  DK.forEach(function (d) { if (iso(dayDate(VIEW, d)) === iso(TODAY) && PLAN[VIEW][d]) { OPEN[key(VIEW, d)] = true; renderWeek(); } });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').then(function (r) { r.update(); }).catch(function () {});
+    var hadCtl = !!navigator.serviceWorker.controller, reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadCtl && !reloaded) { reloaded = true; location.reload(); } });
+  }
+})();
+</script>
+</body>
+</html>

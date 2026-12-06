@@ -393,6 +393,7 @@ body:not([data-view="repas"]) .bar { display: none; }
         <div class="ff"><label for="pgoalw">Objectif de poids (kg)</label><input id="pgoalw" type="number" inputmode="decimal" min="35" max="250" step="0.1" placeholder="Facultatif"></div>
         <div class="ff"><label for="psteps">Pas par jour (moyenne)</label><input id="psteps" type="number" inputmode="numeric" min="0" max="50000" step="500" placeholder="Ex. : 8000"></div>
         <div class="ff"><label for="pdur">Durée d'une séance (min)</label><input id="pdur" type="number" inputmode="numeric" min="15" max="240" step="5"></div>
+        <div class="ff"><label for="pdurrun">Durée d'une course (min)</label><input id="pdurrun" type="number" inputmode="numeric" min="10" max="240" step="5" placeholder="45"></div>
         <div class="ff wide"><label for="pjob">Activité professionnelle (les jours de travail)</label><select id="pjob"></select></div>
       </div>
       <p class="flash err" id="perr" style="margin-top:10px"></p>
@@ -1348,7 +1349,7 @@ body:not([data-view="repas"]) .bar { display: none; }
   function fillProfile() {
     $('#pjob').innerHTML = Object.keys(Nutri.JOB).map(function (k) { return '<option value="' + k + '">' + Nutri.JOB[k].label + '</option>'; }).join('');
     $('#page').value = PROF.age; $('#pheight').value = PROF.height; $('#pweight').value = PROF.weight; $('#pgoalw').value = PROF.goalW;
-    $('#psteps').value = PROF.steps; $('#pdur').value = PROF.dur; $('#pjob').value = PROF.job in Nutri.JOB ? PROF.job : 'sedentaire';
+    $('#psteps').value = PROF.steps; $('#pdur').value = PROF.dur; $('#pdurrun').value = PROF.durRun || ''; $('#pjob').value = PROF.job in Nutri.JOB ? PROF.job : 'sedentaire';
     renderProfileControls();
   }
   function renderProfileControls() {
@@ -1448,7 +1449,7 @@ body:not([data-view="repas"]) .bar { display: none; }
   /* ---------- Événements ---------- */
   $('#nav').addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (b) setView(b.getAttribute('data-v')); });
   document.querySelector('#v-profil').addEventListener('input', function (e) {
-    var map = { page: 'age', pheight: 'height', pweight: 'weight', pgoalw: 'goalW', psteps: 'steps', pdur: 'dur', pjob: 'job' }, k = map[e.target.id];
+    var map = { page: 'age', pheight: 'height', pweight: 'weight', pgoalw: 'goalW', psteps: 'steps', pdur: 'dur', pdurrun: 'durRun', pjob: 'job' }, k = map[e.target.id];
     if (!k) return; PROF[k] = e.target.value; profChanged();
   });
   $('#pjob').addEventListener('change', function (e) { PROF.job = e.target.value; profChanged(); });
