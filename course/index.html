@@ -61,6 +61,7 @@ h2 { font: 700 21px/1.1 var(--display); text-transform: uppercase; letter-spacin
 .day .tt { font-weight: 600; font-size: 17px; }
 .day .mt { font-size: 13.5px; color: var(--muted); }
 .day .arr { color: var(--muted); font-size: 22px; cursor: pointer; padding: 0 4px; }
+.day .dn .tg.wtr { background: #2B7FD9; color: #fff; }
 .det { border-top: 1px dashed var(--line); margin-top: 0; padding: 12px 14px 14px; }
 .det ol { margin: 0 0 10px; padding-left: 20px; }
 .det li { margin: 0 0 6px; }
@@ -214,7 +215,6 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
       o.steps.push((s.km - s.fin) + ' km à ' + prr(p.foot) + ', réguliers du début à la fin.');
       if (s.fin) o.steps.push('Les ' + s.fin + ' derniers km à ton allure 10 km : ' + pr(p.as10) + '.');
       o.why = 'La séance la plus importante de la semaine : elle t\'apprend à tenir longtemps.' + (s.fin ? ' La fin rapide t\'habitue à garder l\'allure en étant fatigué.' : '');
-      if (s.km >= 12) o.tips.push('Plus de 12 km : prends de l\'eau, et 1 dose de maltodextrine dans la gourde.');
       o.tips.push('Mange un repas avec des glucides 2 à 3 h avant.');
     } else if (s.t === 'int') {
       var rep = s.d / 1000 * p.int, km = WU + CD + s.n * s.d / 1000 + s.n * s.rec / 60 * 0.15;
@@ -265,6 +265,17 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
     return o;
   }
 
+  /* ---------- Eau : ceinture seulement quand c'est utile ---------- */
+  function water(s, o, date) {
+    if (s.t === 'race') return { need: false, txt: 'Pas besoin de ceinture : un ravitaillement est en général prévu, et la course dure moins d\'1 h.' };
+    var warm = date.getMonth() >= 3 && date.getMonth() <= 8, min = o.sec / 60;
+    if (s.t === 'long' && s.km >= 12) return { need: true, txt: 'Prends ta ceinture : 300 à 500 ml avec 1 dose de maltodextrine. 2-3 gorgées toutes les 15-20 min.' };
+    if (s.t === 'long' && (s.km >= 10 || min >= 75)) return { need: true, txt: 'Prends ta ceinture : 300 à 500 ml d\'eau. 2-3 gorgées toutes les 15-20 min.' };
+    if (warm && min >= 45) return { need: true, cond: true, txt: 'S\'il fait plus de 18-20 °C, prends ta ceinture (environ 300 ml).' };
+    if (s.t === 'long' && s.km >= 9) return { need: false, txt: 'Ceinture facultative : prends-la si tu as souvent soif. Sinon, laisse l\'eau dans la voiture.' };
+    return { need: false, txt: 'Pas besoin d\'eau sur toi : 1 verre avant de partir, et bois en rentrant (laisse ta bouteille dans la voiture).' };
+  }
+
   /* ---------- Rendu ---------- */
   function key(w, d) { return w + '-' + d; }
   function weekKm(w, onlyDone) { var t = 0; DK.forEach(function (d) { var s = PLAN[w][d]; if (s && (!onlyDone || (ST.done[key(w, d)] || {}).c)) t += info(s).km; }); return t; }
@@ -284,13 +295,14 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
       var s = PLAN[w][d]; if (!s) { h += '<p class="rest">' + DLAB[d] + ' ' + fdate(dayDate(w, d)) + ' : pas de course cette semaine.</p>'; return; }
       var k = key(w, d), st = ST.done[k] || {}, o = info(s), isToday = iso(dayDate(w, d)) === iso(TODAY);
       var tag = s.t === 'test5' || s.t === 'test10' ? 'TEST' : s.t === 'race' ? 'COURSE' : isToday ? "aujourd'hui" : '';
+      var wa = water(s, o, dayDate(w, d));
       h += '<article class="card day' + (st.c ? ' done' : '') + (isToday ? ' on' : '') + '" data-k="' + k + '" style="margin-bottom:0;border-bottom-left-radius:' + (OPEN[k] ? 0 : 12) + 'px;border-bottom-right-radius:' + (OPEN[k] ? 0 : 12) + 'px">' +
         '<button type="button" class="chk" data-c="' + k + '" aria-pressed="' + !!st.c + '" aria-label="Séance faite">' + (st.c ? '✓' : '') + '</button>' +
-        '<div class="info" data-o="' + k + '"><div class="dn">' + DLAB[d] + ' ' + fdate(dayDate(w, d)) + (tag ? '<span class="tg">' + tag + '</span>' : '') + '</div><div class="tt">' + o.title + '</div><div class="mt">≈ ' + nf(o.km) + ' km · ≈ ' + Math.round(o.sec / 60) + ' min' + (st.c && st.time ? ' · fait en ' + esc(st.time) : '') + '</div></div>' +
+        '<div class="info" data-o="' + k + '"><div class="dn">' + DLAB[d] + ' ' + fdate(dayDate(w, d)) + (tag ? '<span class="tg">' + tag + '</span>' : '') + (wa.need ? '<span class="tg wtr">' + (wa.cond ? 'eau si chaud' : 'eau') + '</span>' : '') + '</div><div class="tt">' + o.title + '</div><div class="mt">≈ ' + nf(o.km) + ' km · ≈ ' + Math.round(o.sec / 60) + ' min' + (st.c && st.time ? ' · fait en ' + esc(st.time) : '') + '</div></div>' +
         '<span class="arr" data-o="' + k + '">' + (OPEN[k] ? '▴' : '▾') + '</span></article>';
       if (OPEN[k]) {
         h += '<div class="card det" style="border-top-left-radius:0;border-top-right-radius:0">' + '<ol>' + o.steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>' +
-          '<p class="why"><b>Pourquoi :</b> ' + o.why + '</p>' + (o.tips.length ? '<ul class="tips">' + o.tips.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '') +
+          '<p class="why"><b>Pourquoi :</b> ' + o.why + '</p><p class="why"><b>Eau :</b> ' + wa.txt + '</p>' + (o.tips.length ? '<ul class="tips">' + o.tips.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '') +
           (o.test ? '<div class="row2"><label>Ton temps sur ' + o.test + ' km (mm:ss)<input type="text" inputmode="numeric" placeholder="' + (o.test === 5 ? '31:30' : '1:02:00') + '" data-tt="' + k + '" data-km="' + o.test + '" value="' + esc(st.res || '') + '"></label><button type="button" class="btn cta" data-ts="' + k + '">Enregistrer</button></div>' : '') +
           '<div class="row2"><label>Temps réel (facultatif)<input type="text" data-f="time" data-k="' + k + '" value="' + esc(st.time || '') + '" placeholder="45:00"></label><label>Km réels<input type="text" inputmode="decimal" data-f="km" data-k="' + k + '" value="' + esc(st.km || '') + '" placeholder="' + nf(o.km) + '"></label></div>' +
           '<div class="row2"><label style="min-width:100%">Note (sensations, douleur…)<textarea data-f="note" data-k="' + k + '">' + esc(st.note || '') + '</textarea></label></div>' +
