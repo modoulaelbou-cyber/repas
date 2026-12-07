@@ -265,6 +265,25 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
     return o;
   }
 
+  /* ---------- Zones cardiaques (mêmes bornes que Strava, en % de la FC max) ---------- */
+  var ZB = [0, 0.62, 0.77, 0.845, 0.92, 1];
+  function zr(a, b) {
+    var hm = +ST.hrmax, lab = 'Z' + a + (b !== a ? '–Z' + b : '');
+    if (!hm) return '<span class="pace">' + lab + '</span> (' + Math.round(ZB[a - 1] * 100) + '–' + Math.round(ZB[b] * 100) + ' % FC max)';
+    var lo = a === 1 ? 0 : Math.round(ZB[a - 1] * hm) + 1, hi = b === 5 ? hm : Math.round(ZB[b] * hm);
+    return '<span class="pace">' + lab + ' · ' + (a === 1 ? 'moins de ' + (hi + 1) : lo + '–' + hi) + ' bpm</span>';
+  }
+  function heart(s) {
+    if (s.t === 'foot') return zr(2, 2) + ' tout du long. Si ça monte au-dessus, ralentis, même si l\'allure te paraît trop lente.';
+    if (s.t === 'long') return zr(2, 2) + (s.fin ? ', puis ' + zr(3, 4) + ' sur la fin à allure 10 km.' : ' tout du long.') + ' Le cœur prime sur l\'allure.';
+    if (s.t === 'int') return 'Répétitions : ' + zr(4, 5) + ' en fin de répétition (le cœur monte avec retard, suis l\'allure). Récupération : redescends en ' + zr(1, 2) + '.';
+    if (s.t === 'seuil' || s.t === 'seuilc') return zr(3, 4) + ', en haut de la Z3, bas de la Z4. Si tu passes en Z5, ralentis.';
+    if (s.t === 'as10') return zr(4, 4) + ' en fin de bloc. Entre les blocs : ' + zr(1, 2) + '.';
+    if (s.t === 'test5' || s.t === 'test10') return zr(4, 5) + '. Note la FC la plus haute vue au sprint final : si elle dépasse ta FC max, mets-la à jour.';
+    if (s.t === 'race') return 'Km 1 à 3 : ' + zr(3, 4) + ' · km 4 à 8 : ' + zr(4, 4) + ' · fin : ' + zr(5, 5) + '. Regarde surtout l\'allure.';
+    return '';
+  }
+
   /* ---------- Eau : ceinture seulement quand c'est utile ---------- */
   function water(s, o, date) {
     if (s.t === 'race') return { need: false, txt: 'Pas besoin de ceinture : un ravitaillement est en général prévu, et la course dure moins d\'1 h.' };
@@ -302,7 +321,7 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
         '<span class="arr" data-o="' + k + '">' + (OPEN[k] ? '▴' : '▾') + '</span></article>';
       if (OPEN[k]) {
         h += '<div class="card det" style="border-top-left-radius:0;border-top-right-radius:0">' + '<ol>' + o.steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>' +
-          '<p class="why"><b>Pourquoi :</b> ' + o.why + '</p><p class="why"><b>Eau :</b> ' + wa.txt + '</p>' + (o.tips.length ? '<ul class="tips">' + o.tips.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '') +
+          '<p class="why"><b>Pourquoi :</b> ' + o.why + '</p><p class="why"><b>Cœur :</b> ' + heart(s) + '</p><p class="why"><b>Eau :</b> ' + wa.txt + '</p>' + (o.tips.length ? '<ul class="tips">' + o.tips.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '') +
           (o.test ? '<div class="row2"><label>Ton temps sur ' + o.test + ' km (mm:ss)<input type="text" inputmode="numeric" placeholder="' + (o.test === 5 ? '31:30' : '1:02:00') + '" data-tt="' + k + '" data-km="' + o.test + '" value="' + esc(st.res || '') + '"></label><button type="button" class="btn cta" data-ts="' + k + '">Enregistrer</button></div>' : '') +
           '<div class="row2"><label>Temps réel (facultatif)<input type="text" data-f="time" data-k="' + k + '" value="' + esc(st.time || '') + '" placeholder="45:00"></label><label>Km réels<input type="text" inputmode="decimal" data-f="km" data-k="' + k + '" value="' + esc(st.km || '') + '" placeholder="' + nf(o.km) + '"></label></div>' +
           '<div class="row2"><label style="min-width:100%">Note (sensations, douleur…)<textarea data-f="note" data-k="' + k + '">' + esc(st.note || '') + '</textarea></label></div>' +
@@ -323,6 +342,8 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
       '<tr><td>Fractionné</td><td class="r">' + pr(p.int) + '</td></tr>' +
       '<tr><td><b>Allure 10 km</b></td><td class="r">' + pr(p.as10) + '</td></tr></table>';
     h += '<p class="note" style="margin-top:10px">Temps prévu sur 10 km aujourd\'hui : <b>' + hms(10 * p.as10) + '</b> · Objectif : <b>sous 55:00</b> (5:30 /km).</p>';
+    h += '<div class="row2"><label>Ta FC max (bpm)<input type="text" inputmode="numeric" id="hrmax" value="' + esc(ST.hrmax || '') + '" placeholder="ex. 200"></label></div>' +
+      '<p class="note">' + (ST.hrmax ? 'Zones : ' + [1, 2, 3, 4, 5].map(function (z) { return 'Z' + z + ' ' + (z === 1 ? '<' + (Math.round(ZB[1] * ST.hrmax) + 1) : Math.round(ZB[z - 1] * ST.hrmax) + 1 + (z === 5 ? '+' : '–' + Math.round(ZB[z] * ST.hrmax))); }).join(' · ') + ' bpm.' : 'Entre ta FC max pour voir tes zones en battements par minute dans chaque séance. Sans valeur mesurée, prends 220 moins ton âge.') + '</p>';
     h += '<details><summary>Ajouter un test à la main</summary><div class="row2"><label>Distance<input type="text" id="mt-km" value="5" inputmode="numeric"></label><label>Temps (mm:ss)<input type="text" id="mt-time" placeholder="33:48"></label><button class="btn cta" type="button" id="mt-ok">Ajouter</button></div></details>';
     $('#paces').innerHTML = h;
   }
@@ -375,6 +396,7 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
   document.addEventListener('change', function (e) {
     var t = e.target, f = t.getAttribute('data-f');
     if (f) { var k = t.getAttribute('data-k'), st = ST.done[k] || {}; st[f] = t.value.trim(); if (f !== 'note' && st[f]) st.c = true; ST.done[k] = st; save(); renderTop(); renderProg(); return; }
+    if (t.id === 'hrmax') { var v = parseInt(t.value, 10); if (v >= 150 && v <= 230) ST.hrmax = v; else delete ST.hrmax; save(); render(); return; }
     if (t.id === 'imp' && t.files[0]) {
       var r = new FileReader(); r.onload = function () { try { var d = JSON.parse(r.result); if (d.app !== 'course10k') throw 0; ST = d.data; ST.done = ST.done || {}; ST.tests = ST.tests || []; save(); render(); $('#sflash').textContent = 'Données importées.'; } catch (x) { $('#sflash').textContent = 'Fichier invalide.'; } };
       r.readAsText(t.files[0]);
