@@ -198,7 +198,15 @@ h2 { margin: 0; font: 700 22px/1 var(--display); text-transform: uppercase; lett
 .flash { margin: 0; font-size: 14px; color: var(--ok); }
 .flash.err { color: var(--bad); }
 /* Mes repas enregistrés */
-.saved { display: flex; flex-wrap: wrap; gap: 8px; }
+.mgrp { margin: 0 0 6px; }
+.mgrp summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; gap: 6px; list-style: none; }
+.mgrp summary::-webkit-details-marker { display: none; }
+.mgrp summary::after { content: '▾'; margin-left: auto; color: var(--muted); }
+.mgrp[open] summary::after { content: '▴'; }
+.mgrp summary small { color: var(--muted); font-weight: 400; }
+.saved-in { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 8px; }
+#mcat { min-height: 44px; font: inherit; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); padding: 0 8px; }
+.saved { display: block; }
 .mchip { min-height: 44px; padding: 6px 14px; border: 1px solid var(--ink); background: var(--surface); border-radius: 8px; font-weight: 600; display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; line-height: 1.15; text-align: left; max-width: 100%; }
 .mchip small { font-weight: 500; font-size: 12px; color: var(--muted); }
 .mchip:hover { background: var(--surface2); }
@@ -1129,7 +1137,7 @@ body:not([data-view="repas"]) .bar { display: none; }
       var EXD = { rv: 'Ce que tu prends en te levant (verre de lait, fruit, café, compléments…).', se: 'Avant, pendant ou après l\'entraînement (shake, maltodextrine, banane, whey…).', sn: 'Tout ce que tu manges à côté (snacks, fruits, boissons, grignotage).' };
       h += '<div class="card" id="mealcard"><h2>' + EXL[m] + '</h2><p class="need">' + EXD[m] + ' C\'est retiré ' + (state.am.done ? 'du repas du soir (le matin est validé).' : 'du repas du matin ; s\'il est à zéro, le reste est retiré du soir.') + '</p>';
       if (!X.rows.length && !X.tmp.length) h += '<p class="emptyres">Coche ce que tu as mangé : une portion standard s\'ajoute, change la quantité si besoin.</p>';
-      else h += readout(X.T) + rowsHtml(X, m) + '<div class="actions"><button class="mini" data-act="clear" type="button">Tout décocher</button></div>';
+      else h += readout(X.T) + rowsHtml(X, m) + (state.saveOpen ? saveFormHtml() : '') + '<div class="actions">' + (state.saveOpen || !X.rows.length ? '' : '<button class="cta" type="button" data-act="mealsave">Enregistrer</button>') + '<button class="mini" data-act="clear" type="button">Tout décocher</button></div>';
       h += tmpHtml(X);
       if (state.mflash) { h += '<p class="flash" role="status">' + esc(state.mflash) + '</p>'; state.mflash = ''; }
       el.innerHTML = h + '</div>'; return;
@@ -1147,8 +1155,7 @@ body:not([data-view="repas"]) .bar { display: none; }
       h += '<div class="status">' + pmStatus(S, RT, m).map(function (x) { return '<p class="' + x[0] + '">' + x[1] + (x[2] || '') + '</p>'; }).join('') + '</div>';
       h += '<p class="foot">Poids crus sauf mention contraire : tu peux aussi taper le poids cuit, il est converti en cru. Moyennes : l\'étiquette prévaut (viande hachée, pains burger, sauces, produits laitiers). Modifie une quantité pour la fixer, les autres se recalculent.</p>';
       if (state.saveOpen) {
-        h += '<div class="savemeal"><input id="mname" type="text" maxlength="40" placeholder="Nom du repas" value="' + esc(state.mealName) + '" aria-label="Nom du repas">' +
-          '<button class="cta" type="button" data-act="mealok">Enregistrer</button><button class="mini" type="button" data-act="mealno">Annuler</button></div>';
+        h += saveFormHtml();
       }
       h += '<div class="actions">' + (state.saveOpen ? '' : '<button class="cta" type="button" data-act="mealsave">Enregistrer ce repas</button>') +
         (m === 'am' ? '<button class="' + (state.am.done ? 'cta' : 'mini') + '" type="button" data-act="amdone" aria-pressed="' + !!state.am.done + '">' + (state.am.done ? '✓ Repas du matin mangé' : 'J\'ai mangé ce repas') + '</button><button class="mini" type="button" data-act="gopm">Composer le repas du soir</button>' : '') + '<button class="mini" data-act="clear" type="button">Tout décocher</button></div>';
@@ -1240,6 +1247,7 @@ body:not([data-view="repas"]) .bar { display: none; }
     $('#foods').innerHTML = any ? html : '<div class="empty"><p class="tip">Aucun aliment ne correspond à « ' + esc(state.q) + ' ».</p><button type="button" class="cta" data-addq="1" style="margin-top:10px">+ Ajouter « ' + esc(state.q.trim()) + ' »</button></div>';
   }
   state.myOpen = {};
+  $('#saved').addEventListener('toggle', function (e) { var d = e.target; if (d.classList && d.classList.contains('mgrp')) state.mgOpen[d.getAttribute('data-mg')] = d.open; }, true);
   $('#foods').addEventListener('toggle', function (e) { var d = e.target; if (d.classList && d.classList.contains('mysub')) state.myOpen[d.getAttribute('data-my')] = d.open; }, true);
   function renderTabs() {
     $('#tabs').innerHTML = [['all', 'Tout'], ['p', 'Protéines'], ['c', 'Glucides'], ['l', 'Lipides'], ['e', 'Extras']].map(function (t) {
@@ -1250,14 +1258,29 @@ body:not([data-view="repas"]) .bar { display: none; }
     $('#presets').innerHTML = (PRESETS[state.meal] || []).map(function (p, i) { return '<button type="button" data-i="' + i + '">' + p[0] + '</button>'; }).join('');
     renderSaved();
   }
+  /* Repas enregistrés rangés par moment : réveil, matin, séance, soir, collations */
+  var MCAT = [['rv', 'Réveil'], ['am', 'Repas du matin'], ['se', 'Séance'], ['pm', 'Repas du soir'], ['sn', 'Collations']];
+  function mcatOf(m) { return MCAT.some(function (c) { return c[0] === m.meal; }) ? m.meal : 'sn'; }
+  state.mgOpen = {};
+  function saveFormHtml() {
+    var cat = state.saveCat || state.meal;
+    return '<div class="savemeal"><input id="mname" type="text" maxlength="40" placeholder="Nom du repas" value="' + esc(state.mealName) + '" aria-label="Nom du repas">' +
+      '<select id="mcat" aria-label="Rubrique">' + MCAT.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === cat ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select>' +
+      '<button class="cta" type="button" data-act="mealok">Enregistrer</button><button class="mini" type="button" data-act="mealno">Annuler</button></div>';
+  }
   function renderSaved() {
     var el = $('#saved'), mb = $('#mmanage');
     mb.hidden = !MEALS.length; mb.textContent = state.manage ? 'Terminé' : 'Gérer';
-    if (!MEALS.length) { state.manage = false; el.innerHTML = '<p class="tip">Compose un repas puis touche « Enregistrer ce repas » : il apparaîtra ici, prêt à recocher en un tap.</p>'; return; }
-    el.innerHTML = MEALS.map(function (m) {
-      var n = m.sel.filter(function (id) { return BY[id]; }).length, arm = state.manage && state.mArm === m.id;
-      var sub = state.manage ? (arm ? 'Toucher pour confirmer' : 'Supprimer') : n + ' aliment' + (n > 1 ? 's' : '') + (m.meal === 'am' ? ' · matin' : m.meal === 'pm' ? ' · soir' : '');
-      return '<button type="button" class="mchip' + (state.manage ? ' del' : '') + (arm ? ' arm' : '') + '" data-mid="' + esc(m.id) + '">' + esc(m.name) + '<small>' + sub + '</small></button>';
+    if (!MEALS.length) { state.manage = false; el.innerHTML = '<p class="tip">Compose un repas puis touche « Enregistrer ce repas » : il apparaîtra ici, rangé dans sa rubrique (réveil, matin, séance, soir, collations).</p>'; return; }
+    el.innerHTML = MCAT.map(function (c) {
+      var list = MEALS.filter(function (m) { return mcatOf(m) === c[0]; });
+      if (!list.length) return '';
+      var open = state.mgOpen[c[0]] != null ? state.mgOpen[c[0]] : c[0] === state.meal;
+      return '<details class="mgrp" data-mg="' + c[0] + '"' + (open ? ' open' : '') + '><summary>' + c[1] + ' <small>' + list.length + '</small></summary><div class="saved-in">' + list.map(function (m) {
+        var n = m.sel.filter(function (id) { return BY[id]; }).length, arm = state.manage && state.mArm === m.id;
+        var sub = state.manage ? (arm ? 'Toucher pour confirmer' : 'Supprimer') : n + ' aliment' + (n > 1 ? 's' : '');
+        return '<button type="button" class="mchip' + (state.manage ? ' del' : '') + (arm ? ' arm' : '') + '" data-mid="' + esc(m.id) + '">' + esc(m.name) + '<small>' + sub + '</small></button>';
+      }).join('') + '</div></details>';
     }).join('');
   }
   function defaultMealName() {
@@ -1272,11 +1295,13 @@ body:not([data-view="repas"]) .bar { display: none; }
     var pins = {}, force = {};
     s.sel.forEach(function (id) { if (s.pins[id] != null) pins[id] = s.pins[id]; if (s.force[id]) force[id] = true; });
     var ex = MEALS.filter(function (m) { return norm(m.name) === norm(name); })[0];
-    var rec = { id: ex ? ex.id : 'm' + Date.now(), name: name, meal: state.meal, sel: s.sel.slice(), pins: pins, force: force, at: Date.now() };
+    var cat = ($('#mcat') || {}).value || state.meal;
+    var rec = { id: ex ? ex.id : 'm' + Date.now(), name: name, meal: cat, sel: s.sel.slice(), pins: pins, force: force, at: Date.now() };
     MEALS = MEALS.filter(function (m) { return m.id !== rec.id; }); MEALS.unshift(rec);
     if (!lsSet(MKEY, MEALS)) { state.mflash = 'Enregistrement impossible : mémoire du navigateur indisponible.'; render(); return; }
-    state.saveOpen = false; state.mealName = '';
-    state.mflash = '« ' + name + ' » ' + (ex ? 'mis à jour.' : 'enregistré dans Mes repas.');
+    state.saveOpen = false; state.mealName = ''; state.saveCat = '';
+    state.mgOpen[cat] = true;
+    state.mflash = '« ' + name + ' » ' + (ex ? 'mis à jour' : 'enregistré') + ' dans Mes repas → ' + MCAT.filter(function (c) { return c[0] === cat; })[0][1] + '.';
     renderSaved(); render();
   }
   function loadMeal(id) {
@@ -1679,6 +1704,7 @@ body:not([data-view="repas"]) .bar { display: none; }
     save(); syncTargets(); renderTargets(false); render();
   });
   $('#result').addEventListener('change', function (e) {
+    if (e.target.id === 'mcat') { state.saveCat = e.target.value; return; }
     if (e.target.closest('.tmpform')) return;
     if (e.target.id === 'water') { var wv = parseFloat(String(e.target.value).replace(',', '.')); state.day.water = isNaN(wv) || wv < 0 ? 0 : Math.min(wv, 10); save(); render(); return; }
     if (e.target.classList.contains('qck')) {
@@ -1714,7 +1740,7 @@ body:not([data-view="repas"]) .bar { display: none; }
       window.scrollTo({ top: 0, behavior: 'smooth' }); return;
     }
     if (act === 'newdayno') { state.ndArm = false; render(); return; }
-    if (act === 'mealsave') { state.saveOpen = true; state.mealName = defaultMealName(); render(); var mi = $('#mname'); if (mi) { mi.focus(); mi.select(); } return; }
+    if (act === 'mealsave') { state.saveOpen = true; state.saveCat = state.meal; state.mealName = defaultMealName(); render(); var mi = $('#mname'); if (mi) { mi.focus(); mi.select(); } return; }
     if (act === 'mealok') { saveMeal(); return; }
     if (act === 'mealno') { state.saveOpen = false; render(); return; }
     if (act === 'amdone') { state.am.done = !state.am.done; state.mflash = state.am.done ? 'Matin validé : ce que tu manges à côté est maintenant retiré du soir.' : 'Matin rouvert : ce que tu manges à côté est retiré du matin.'; save(); render(); return; }
@@ -1771,7 +1797,7 @@ body:not([data-view="repas"]) .bar { display: none; }
     var rb = document.querySelector('#result [data-act="' + b.getAttribute('data-act') + '"]');
     if (rb) rb.click();
   });
-  $('#result').addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('qual')) state.qOpen = e.target.open; if (e.target.classList && e.target.classList.contains('tmpadd')) state.tmpOpen = e.target.open; }, true);
+  $('#result').addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('qual')) state.qOpen = e.target.open; if (e.target.classList && e.target.classList.contains('tmpadd')) state.tmpOpen = e.target.open; if (e.target.classList && e.target.classList.contains('mgrp')) state.mgOpen[e.target.getAttribute('data-mg')] = e.target.open; }, true);
   $('#bar').addEventListener('click', function (e) {
     if (!e.target.closest('#goto')) return;
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
