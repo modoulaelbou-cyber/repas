@@ -204,6 +204,9 @@ h2 { margin: 0; font: 700 22px/1 var(--display); text-transform: uppercase; lett
 .mgrp summary::after { content: '▾'; margin-left: auto; color: var(--muted); }
 .mgrp[open] summary::after { content: '▴'; }
 .mgrp summary small { color: var(--muted); font-weight: 400; }
+.mrow { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.mrow .mname { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mrow .mmove { min-height: 40px; font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); padding: 0 6px; max-width: 46%; }
 .saved-in { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 8px; }
 #mcat { min-height: 44px; font: inherit; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); padding: 0 8px; }
 .saved { display: block; }
@@ -349,7 +352,7 @@ body:not([data-view="repas"]) .bar { display: none; }
       <div class="actions" id="ndtop"></div>
 
       <section aria-label="Mes repas">
-        <div class="sect-title"><h2>Mes repas</h2><button type="button" class="mini" id="mmanage">Gérer</button></div>
+        <div class="sect-title"><h2>Mes repas</h2><button type="button" class="mini" id="mmanage">Modifier</button></div>
         <div class="saved" id="saved"></div>
         <h4 class="subh">Repas types</h4>
         <div class="presets" id="presets"></div>
@@ -1270,15 +1273,18 @@ body:not([data-view="repas"]) .bar { display: none; }
   }
   function renderSaved() {
     var el = $('#saved'), mb = $('#mmanage');
-    mb.hidden = !MEALS.length; mb.textContent = state.manage ? 'Terminé' : 'Gérer';
+    mb.hidden = !MEALS.length; mb.textContent = state.manage ? 'Terminé' : 'Modifier';
     if (!MEALS.length) { state.manage = false; el.innerHTML = '<p class="tip">Compose un repas puis touche « Enregistrer ce repas » : il apparaîtra ici, rangé dans sa rubrique (réveil, matin, séance, soir, collations).</p>'; return; }
     el.innerHTML = MCAT.map(function (c) {
       var list = MEALS.filter(function (m) { return mcatOf(m) === c[0]; });
       if (!list.length) return '';
-      var open = state.mgOpen[c[0]] != null ? state.mgOpen[c[0]] : c[0] === state.meal;
+      var open = state.manage || (state.mgOpen[c[0]] != null ? state.mgOpen[c[0]] : c[0] === state.meal);
       return '<details class="mgrp" data-mg="' + c[0] + '"' + (open ? ' open' : '') + '><summary>' + c[1] + ' <small>' + list.length + '</small></summary><div class="saved-in">' + list.map(function (m) {
         var n = m.sel.filter(function (id) { return BY[id]; }).length, arm = state.manage && state.mArm === m.id;
         var sub = state.manage ? (arm ? 'Toucher pour confirmer' : 'Supprimer') : n + ' aliment' + (n > 1 ? 's' : '');
+        if (state.manage) return '<div class="mrow"><span class="mname">' + esc(m.name) + '</span><select class="mmove" data-mmv="' + esc(m.id) + '" aria-label="Rubrique de ' + esc(m.name) + '">' +
+          MCAT.map(function (c2) { return '<option value="' + c2[0] + '"' + (c2[0] === c[0] ? ' selected' : '') + '>' + c2[1] + '</option>'; }).join('') + '</select>' +
+          '<button type="button" class="mchip del' + (arm ? ' arm' : '') + '" data-mid="' + esc(m.id) + '">' + (arm ? 'Confirmer' : 'Supprimer') + '</button></div>';
         return '<button type="button" class="mchip' + (state.manage ? ' del' : '') + (arm ? ' arm' : '') + '" data-mid="' + esc(m.id) + '">' + esc(m.name) + '<small>' + sub + '</small></button>';
       }).join('') + '</div></details>';
     }).join('');
@@ -1582,6 +1588,11 @@ body:not([data-view="repas"]) .bar { display: none; }
     if (!state.manage) { loadMeal(id); return; }
     if (state.mArm !== id) { state.mArm = id; renderSaved(); return; }
     MEALS = MEALS.filter(function (m) { return m.id !== id; }); lsSet(MKEY, MEALS); state.mArm = ''; renderSaved();
+  });
+  $('#saved').addEventListener('change', function (e) {
+    var id = e.target.getAttribute('data-mmv'); if (!id) return;
+    MEALS.forEach(function (m) { if (m.id === id) m.meal = e.target.value; });
+    lsSet(MKEY, MEALS); state.mgOpen[e.target.value] = true; renderSaved();
   });
   $('#mmanage').addEventListener('click', function () { state.manage = !state.manage; state.mArm = ''; renderSaved(); });
   $('#result').addEventListener('input', function (e) { if (e.target.id === 'mname') state.mealName = e.target.value; });
