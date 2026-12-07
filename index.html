@@ -243,6 +243,8 @@ body:not([data-view="repas"]) .bar { display: none; }
 .tchips { display: flex; flex-wrap: wrap; gap: 6px; }
 .tchip { min-height: 38px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 14px; font-weight: 500; }
 .tchip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.tchip.run10k { margin-bottom: 0; }
+.tchip:disabled { opacity: .85; cursor: default; }
 .tchip.work[aria-pressed="true"] { background: var(--cc); border-color: var(--cc); color: var(--on); }
 .badge { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; background: var(--surface2); color: var(--muted); }
 .badge.auto { background: var(--ink); color: var(--bg); }
@@ -806,11 +808,24 @@ body:not([data-view="repas"]) .bar { display: none; }
     var last = r[r.length - 1];
     return Nutri.dayNum(state.saveDate) - last.n <= 10 ? Math.round(last.avg * 10) / 10 : 0;
   }
-  function currentRes() { return Nutri.compute(PROF, { weight: bodyWeight() }); }
+  /* Plan 10 km (app Prépa 10 km) : ajoute la course aux jours du plan, de décembre au 23 mai 2027 */
+  var RUN10K = { start: '2026-12-07', sunday: '2027-01-04', end: '2027-05-23', days: ['lun', 'mer', 'ven'] };
+  function run10kOn() { if (PROF.run10k === undefined) PROF.run10k = true; var t = state.saveDate; return PROF.run10k && t >= RUN10K.start && t <= RUN10K.end; }
+  function runAuto(d) {
+    if (!run10kOn()) return false;
+    if (RUN10K.days.indexOf(d) > -1) return true;
+    return d === 'dim' && state.saveDate >= RUN10K.sunday;
+  }
+  function effPlan() {
+    var o = {};
+    Nutri.DAYS.forEach(function (d) { var x = PROF.plan[d] || { a: [] }, a = (x.a || []).slice(); if (runAuto(d) && a.indexOf('course') < 0) a.push('course'); o[d] = { a: a, w: !!x.w }; });
+    return o;
+  }
+  function currentRes() { var p = {}; for (var k in PROF) p[k] = PROF[k]; p.plan = effPlan(); return Nutri.compute(p, { weight: bodyWeight() }); }
   function dObj() { return state.when === 'tom' ? state.N : state.day; }
   function dKey() { return state.when === 'tom' ? state.tomKey : state.todayKey; }
-  function todayActs() { return dObj().acts || ((PROF.plan[dKey()] || {}).a || []).slice(); }
-  function todayWork() { return dObj().work != null ? dObj().work : !!(PROF.plan[dKey()] || {}).w; }
+  function todayActs() { return dObj().acts || ((effPlan()[dKey()] || {}).a || []).slice(); }
+  function todayWork() { return dObj().work != null ? dObj().work : !!(effPlan()[dKey()] || {}).w; }
   function actsLabel(a, w) { var t = a.map(function (x) { return Nutri.ACT[x].label; }); if (!t.length) t.push('Repos'); if (w) t.push('Travail'); return t.join(' + '); }
   /* Met à jour les objectifs du jour : calcul auto si le profil est complet et que l'utilisateur n'a pas personnalisé. */
   function syncTargets() {
@@ -1308,7 +1323,7 @@ body:not([data-view="repas"]) .bar { display: none; }
   }
   function renderDay() {
     var acts = todayActs(), work = todayWork(), changed = dObj().acts != null || dObj().work != null;
-    var plan = PROF.plan[dKey()] || {};
+    var plan = effPlan()[dKey()] || {};
     var h = '<div class="lab"><span>' + (state.when === 'tom' ? 'Demain' : 'Aujourd\'hui') + ' (' + Nutri.DAY_LABEL[dKey()].toLowerCase() + ') : <b>' + esc(actsLabel(acts, work)) + '</b></span>' +
       (changed ? '<button type="button" class="mini" data-dt="plan">Revenir au planning (' + esc(actsLabel(plan.a || [], !!plan.w)) + ')</button>' : '<span>selon ton planning</span>') + '</div><div class="tchips">';
     Nutri.ACT_ORDER.forEach(function (k) { h += '<button type="button" class="tchip" data-dt="' + k + '" aria-pressed="' + (acts.indexOf(k) > -1) + '">' + Nutri.ACT[k].label + '</button>'; });
@@ -1357,10 +1372,12 @@ body:not([data-view="repas"]) .bar { display: none; }
     $('#pgoal').innerHTML = Object.keys(Nutri.GOALS).map(function (k) {
       return '<button type="button" data-g="' + k + '" aria-pressed="' + (PROF.goal === k) + '"><b>' + Nutri.GOALS[k].label + '</b><span>' + GOALTXT[k] + '</span></button>';
     }).join('');
-    $('#plan').innerHTML = Nutri.DAYS.map(function (d) {
-      var x = PROF.plan[d] || { a: [] }, a = x.a || [];
+    var EP = effPlan();
+    $('#plan').innerHTML = '<button type="button" class="tchip run10k" id="run10k" aria-pressed="' + !!PROF.run10k + '">Plan 10 km : course automatique</button><p class="tip" style="margin:6px 0 12px">' +
+      (PROF.run10k ? 'Course ajoutée le lundi, le mercredi et le vendredi' + (state.saveDate >= RUN10K.sunday ? ' et le dimanche' : ', et le dimanche à partir du 4 janvier') + ', jusqu\'au 23 mai.' : 'Désactivé : la course ne compte que là où tu la coches.') + '</p>' + Nutri.DAYS.map(function (d) {
+      var x = EP[d], a = x.a || [], auto = runAuto(d);
       return '<div class="pd"><h4>' + Nutri.DAY_LABEL[d] + '<span>' + esc(actsLabel(a, !!x.w)) + '</span></h4><div class="tchips">' +
-        Nutri.ACT_ORDER.map(function (k) { return '<button type="button" class="tchip" data-pd="' + d + '" data-pa="' + k + '" aria-pressed="' + (a.indexOf(k) > -1) + '">' + Nutri.ACT[k].label + '</button>'; }).join('') +
+        Nutri.ACT_ORDER.map(function (k) { var lk = auto && k === 'course'; return '<button type="button" class="tchip" data-pd="' + d + '" data-pa="' + k + '" aria-pressed="' + (a.indexOf(k) > -1) + '"' + (lk ? ' disabled title="Ajoutée par le plan 10 km"' : '') + '>' + Nutri.ACT[k].label + (lk ? ' (plan)' : '') + '</button>'; }).join('') +
         '<button type="button" class="tchip work" data-pd="' + d + '" data-pa="travail" aria-pressed="' + !!x.w + '">Travail</button></div></div>';
     }).join('');
   }
@@ -1456,7 +1473,8 @@ body:not([data-view="repas"]) .bar { display: none; }
   $('#psex').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; PROF.sex = b.getAttribute('data-v'); renderProfileControls(); profChanged(); });
   $('#pgoal').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; PROF.goal = b.getAttribute('data-g'); renderProfileControls(); profChanged(); });
   $('#plan').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-pd]'); if (!b) return;
+    if (e.target.closest('#run10k')) { PROF.run10k = !PROF.run10k; renderProfileControls(); profChanged(); return; }
+    var b = e.target.closest('[data-pd]'); if (!b || b.disabled) return;
     var d = b.getAttribute('data-pd'), k = b.getAttribute('data-pa'), x = PROF.plan[d] || (PROF.plan[d] = { a: [] });
     x.a = x.a || [];
     if (k === 'travail') x.w = !x.w; else { var i = x.a.indexOf(k); if (i > -1) x.a.splice(i, 1); else x.a.push(k); }
