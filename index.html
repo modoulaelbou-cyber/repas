@@ -142,6 +142,9 @@ h2 { margin: 0; font: 700 22px/1 var(--display); text-transform: uppercase; lett
 .qin:focus { border-color: var(--accent); }
 .qin::-webkit-outer-spin-button, .qin::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .qu { font-size: 14px; color: var(--muted); min-width: 3.2ch; }
+.fnote { grid-column: 1 / -1; font-size: 13.5px; color: var(--text); background: var(--surface2); border-left: 3px solid var(--accent); border-radius: 6px; padding: 6px 10px; overflow-wrap: anywhere; }
+.nform { grid-column: 1 / -1; display: flex; gap: 8px; }
+.nform .nin { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); }
 .rmeta { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .tag { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: var(--surface2); color: var(--muted); }
 .tag.auto { background: var(--ink); color: var(--bg); }
@@ -379,6 +382,7 @@ body:not([data-view="repas"]) .bar { display: none; }
             <div class="ff"><label for="fl">Lipides / 100 g</label><input id="fl" type="number" inputmode="decimal" min="0" max="100" step="0.1" required></div>
             <div class="ff"><label for="fk">Calories / 100 g</label><input id="fk" type="number" inputmode="decimal" min="0" max="900" step="1" placeholder="Optionnel (étiquette)"></div>
             <div class="ff"><label for="ffb">Fibres / 100 g</label><input id="ffb" type="number" inputmode="decimal" min="0" max="100" step="0.1" placeholder="Optionnel"></div>
+            <div class="ff"><label for="fnt">Note</label><input id="fnt" type="text" maxlength="200" placeholder="Optionnel (ex. 1 cuillère en bois ≈ 15 g)"></div>
             <div class="ff"><label for="fu">Poids d'une portion (g)</label><input id="fu" type="number" inputmode="decimal" min="0" step="1" placeholder="Optionnel"></div>
             <div class="ff"><label for="fm">Maximum par repas</label><input id="fm" type="number" inputmode="decimal" min="0" step="1" placeholder="Optionnel"></div>
             <div class="ff"><label for="fdm">Maximum par jour</label><input id="fdm" type="number" inputmode="decimal" min="0" step="1" placeholder="Optionnel (à ne jamais dépasser)"></div>
@@ -669,6 +673,9 @@ body:not([data-view="repas"]) .bar { display: none; }
   CUSTOM.forEach(addCustom);
 
   /* Aliments de base modifiés */
+  var NKEY = 'calculateur-repas-notes-v1', NOTES = lsGet(NKEY, {});
+  if (!NOTES || typeof NOTES !== 'object' || Array.isArray(NOTES)) NOTES = {};
+  function setNote(id, t) { t = String(t || '').trim().slice(0, 200); if (t) NOTES[id] = t; else delete NOTES[id]; lsSet(NKEY, NOTES); }
   var OKEY = 'calculateur-repas-edits-v1', EDITS = lsGet(OKEY, {}), ORIG = {};
   if (!EDITS || typeof EDITS !== 'object' || Array.isArray(EDITS)) EDITS = {};
   function setUnit(it, u) {
@@ -1066,7 +1073,8 @@ body:not([data-view="repas"]) .bar { display: none; }
       else if (it.sec === 'e' && row.pinned) btn += '<button class="mini" data-act="std" type="button">Quantité standard</button>';
       h += '<li class="row r' + it.sec + '" data-id="' + it.id + '"><div class="rname"><strong>' + esc(it.name) + '</strong><span class="sublin">' + line + '</span></div>' +
         '<div class="rqty"><input class="qin" type="number" inputmode="decimal" min="0" step="' + d.step + '" value="' + d.v + '" aria-label="Quantité : ' + esc(it.name) + '"><span class="qu">' + d.unit + '</span></div>' +
-        '<div class="rmeta">' + (it.cook && !it.u ? '<label class="ck">soit <input class="qck" type="number" inputmode="decimal" min="0" step="5" value="' + Math.round(row.g * it.cook) + '" aria-label="Poids cuit : ' + esc(it.name) + '"> g cuit</label>' : '') + tags + btn + (isExtra(m) ? '<button class="mini" data-act="mv" data-to="am" type="button">→ Matin</button><button class="mini" data-act="mv" data-to="pm" type="button">→ Soir</button>' : '<button class="mini" data-act="mv" data-to="sn" data-g="' + Math.round(row.g * 10) / 10 + '" type="button">→ À côté</button>') + '<button class="mini" data-act="edit" type="button">Modifier</button><button class="mini" data-act="remove" type="button">Retirer</button></div></li>';
+        (state.noteEdit === it.id ? '<div class="nform"><input class="nin" type="text" maxlength="200" enterkeyhint="done" placeholder="Ex. 1 cuillère en bois ≈ 15 g" value="' + esc(NOTES[it.id] || '') + '" aria-label="Note : ' + esc(it.name) + '"><button class="mini" data-act="noteok" type="button">OK</button></div>' : NOTES[it.id] ? '<div class="fnote">📝 ' + esc(NOTES[it.id]) + '</div>' : '') +
+        '<div class="rmeta">' + (it.cook && !it.u ? '<label class="ck">soit <input class="qck" type="number" inputmode="decimal" min="0" step="5" value="' + Math.round(row.g * it.cook) + '" aria-label="Poids cuit : ' + esc(it.name) + '"> g cuit</label>' : '') + tags + btn + (isExtra(m) ? '<button class="mini" data-act="mv" data-to="am" type="button">→ Matin</button><button class="mini" data-act="mv" data-to="pm" type="button">→ Soir</button>' : '<button class="mini" data-act="mv" data-to="sn" data-g="' + Math.round(row.g * 10) / 10 + '" type="button">→ À côté</button>') + '<button class="mini" data-act="note" type="button">' + (NOTES[it.id] ? 'Note' : '+ Note') + '</button><button class="mini" data-act="edit" type="button">Modifier</button><button class="mini" data-act="remove" type="button">Retirer</button></div></li>';
     });
     return h + '</ul>';
   }
@@ -1555,7 +1563,7 @@ body:not([data-view="repas"]) .bar { display: none; }
   function openEdit(id) {
     var it = BY[id]; if (!it) return;
     $('#ffood').reset(); $('#fflash').textContent = ''; setMode(it);
-    $('#fn').value = it.name; $('#fs').value = it.sec; $('#fp').value = it.p; $('#fc').value = it.c; $('#fl').value = it.f; $('#fu').value = it.u ? it.u[2] : ''; $('#fm').value = maxShown(it); $('#fdm').value = dmaxShown(it); $('#ffb').value = it.fib || ''; $('#fk').value = it.kc || '';
+    $('#fn').value = it.name; $('#fs').value = it.sec; $('#fp').value = it.p; $('#fc').value = it.c; $('#fl').value = it.f; $('#fu').value = it.u ? it.u[2] : ''; $('#fm').value = maxShown(it); $('#fdm').value = dmaxShown(it); $('#ffb').value = it.fib || ''; $('#fk').value = it.kc || ''; $('#fnt').value = NOTES[it.id] || '';
     var d = $('#addfood'); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   function closeEdit() { $('#ffood').reset(); setMode(null); }
@@ -1596,7 +1604,10 @@ body:not([data-view="repas"]) .bar { display: none; }
   });
   $('#mmanage').addEventListener('click', function () { state.manage = !state.manage; state.mArm = ''; renderSaved(); });
   $('#result').addEventListener('input', function (e) { if (e.target.id === 'mname') state.mealName = e.target.value; });
-  $('#result').addEventListener('keydown', function (e) { if (e.target.id === 'mname' && e.key === 'Enter') { e.preventDefault(); saveMeal(); } });
+  $('#result').addEventListener('keydown', function (e) {
+    if (e.target.id === 'mname' && e.key === 'Enter') { e.preventDefault(); saveMeal(); }
+    if (e.target.classList.contains('nin') && e.key === 'Enter') { e.preventDefault(); var ok = e.target.parentNode.querySelector('[data-act="noteok"]'); if (ok) ok.click(); }
+  });
   $('#ffood').addEventListener('submit', function (e) {
     e.preventDefault();
     var name = $('#fn').value.trim(), fl = $('#fflash');
@@ -1616,12 +1627,13 @@ body:not([data-view="repas"]) .bar { display: none; }
       } else {
         restoreOrig(it); EDITS[it.id] = { name: c.name, p: c.p, c: c.c, f: c.f, u: c.u, max: c.max, dm: c.dm, fb: c.fb, fk: c.fk }; lsSet(OKEY, EDITS); applyEdit(it, EDITS[it.id]);
       }
+      setNote(it.id, $('#fnt').value);
       fl.className = 'flash'; fl.textContent = '« ' + it.name + ' » modifié. Les quantités sont recalculées.';
       closeEdit(); save(); renderFoods(); renderMyList(); renderSaved(); render(); return;
     }
     CUSTOM.push(c);
     if (!lsSet(FKEY, CUSTOM)) { CUSTOM.pop(); fl.className = 'flash err'; fl.textContent = 'Enregistrement impossible.'; return; }
-    var it = addCustom(c); BY[it.id] = it;
+    var it = addCustom(c); BY[it.id] = it; setNote(it.id, $('#fnt').value);
     $('#ffood').reset(); fl.className = 'flash'; fl.textContent = '« ' + name + ' » ajouté. Tu le trouves en haut de sa catégorie, dans « Mes aliments ».';
     renderFoods(); renderMyList();
   });
@@ -1642,7 +1654,7 @@ body:not([data-view="repas"]) .bar { display: none; }
   function bmsg(t, err) { var el = $('#bflash'); el.className = 'flash' + (err ? ' err' : ''); el.textContent = t; }
   $('#bexp').addEventListener('click', async function () {
     var data = { app: 'calculateur-repas', v: 1, exportedAt: new Date().toISOString(),
-      state: { tgt: state.tgt, am: state.am, pm: state.pm, sn: state.sn, rv: state.rv, se: state.se }, meals: MEALS, foods: CUSTOM, edits: EDITS, recent: RECENT, use: USE, profile: PROF, body: BODY };
+      state: { tgt: state.tgt, am: state.am, pm: state.pm, sn: state.sn, rv: state.rv, se: state.se }, meals: MEALS, foods: CUSTOM, edits: EDITS, notes: NOTES, recent: RECENT, use: USE, profile: PROF, body: BODY };
     var name = 'repas-sauvegarde-' + state.saveDate + '.json', txt = JSON.stringify(data);
     try {
       var file = new File([txt], name, { type: 'application/json' });
@@ -1669,6 +1681,7 @@ body:not([data-view="repas"]) .bar { display: none; }
       MEALS.sort(function (a, b) { return (b.at || 0) - (a.at || 0); }); lsSet(MKEY, MEALS);
       if (Array.isArray(d.recent)) lsSet(RKEY, d.recent);
       if (d.edits && typeof d.edits === 'object') { for (var k in d.edits) EDITS[k] = d.edits[k]; lsSet(OKEY, EDITS); }
+      if (d.notes && typeof d.notes === 'object' && !Array.isArray(d.notes)) { for (var nk in d.notes) if (typeof d.notes[nk] === 'string') NOTES[nk] = d.notes[nk].slice(0, 200); lsSet(NKEY, NOTES); }
       if (d.profile && typeof d.profile === 'object') lsSet(PKEY, d.profile);
       if (Array.isArray(d.body)) { d.body.forEach(function (m) { if (m && /^\d{4}-\d{2}-\d{2}$/.test(m.d)) { BODY = BODY.filter(function (x) { return x.d !== m.d; }); BODY.push(m); } }); lsSet(BKEY, BODY); }
       if (d.state && d.state.tgt) lsSet(KEY, { tgt: d.state.tgt, meal: state.meal, am: d.state.am || state.am, pm: d.state.pm || state.pm, sn: d.state.sn || state.sn, rv: d.state.rv || state.rv, se: d.state.se || state.se }); if (d.use && typeof d.use === 'object') lsSet(UKEY, d.use);
@@ -1716,7 +1729,7 @@ body:not([data-view="repas"]) .bar { display: none; }
   });
   $('#result').addEventListener('change', function (e) {
     if (e.target.id === 'mcat') { state.saveCat = e.target.value; return; }
-    if (e.target.closest('.tmpform')) return;
+    if (e.target.closest('.tmpform') || e.target.classList.contains('nin')) return;
     if (e.target.id === 'water') { var wv = parseFloat(String(e.target.value).replace(',', '.')); state.day.water = isNaN(wv) || wv < 0 ? 0 : Math.min(wv, 10); save(); render(); return; }
     if (e.target.classList.contains('qck')) {
       var rw = e.target.closest('.row'), ci = BY[rw.getAttribute('data-id')], cv = parseFloat(e.target.value);
@@ -1778,6 +1791,8 @@ body:not([data-view="repas"]) .bar { display: none; }
     }
     var row = b.closest('.row'); if (!row) return;
     var id = row.getAttribute('data-id');
+    if (act === 'note') { state.noteEdit = state.noteEdit === id ? '' : id; render(); var ni = document.querySelector('#result .nin'); if (ni) { ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); } return; }
+    if (act === 'noteok') { var nv = row.querySelector('.nin'); setNote(id, nv ? nv.value : ''); state.noteEdit = ''; state.mflash = NOTES[id] ? 'Note enregistrée pour « ' + BY[id].name + ' ».' : 'Note supprimée.'; render(); return; }
     if (act === 'edit') { openEdit(id); return; }
     if (act === 'mv') {
       var to = b.getAttribute('data-to'), d2 = state[to];
