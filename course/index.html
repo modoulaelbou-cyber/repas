@@ -68,6 +68,15 @@ h2 { font: 700 21px/1.1 var(--display); text-transform: uppercase; letter-spacin
 .det .why { font-size: 14px; color: var(--muted); margin: 8px 0; }
 .det .pace { color: var(--accent); font-weight: 600; white-space: nowrap; }
 .det .tips { font-size: 14px; margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
+.bil { margin: 6px 0 0; font-size: 13.5px; line-height: 1.35; padding: 6px 10px; border-radius: 8px; background: var(--surface2); border-left: 3px solid var(--muted); }
+.bil.ok { border-color: var(--ok); } .bil.ahead { border-color: var(--ok); } .bil.fast, .bil.warn { border-color: var(--warn); } .bil.slow { border-color: var(--muted); } .bil.bad { border-color: var(--bad); }
+#forme h2 { margin-bottom: 4px; } #forme .bil { font-size: 14.5px; }
+.bh { font: 700 16px/1 var(--display); text-transform: uppercase; letter-spacing: .03em; margin: 16px 0 0; }
+.rpe { display: flex; gap: 6px; margin-top: 10px; }
+.rpe button { flex: 1; min-height: 44px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 15px var(--body); cursor: pointer; }
+.rpe button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on); }
+select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-height: 44px; }
+.day .dn .tg.miss { background: var(--surface2); color: var(--muted); }
 .row2 { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: flex-end; }
 .row2 label { display: flex; flex-direction: column; font-size: 12.5px; color: var(--muted); gap: 3px; flex: 1; min-width: 90px; }
 input, textarea { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-height: 44px; }
@@ -94,6 +103,7 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
   <p class="sub">adidas 10K Paris · dimanche 23 mai 2027 · objectif sous 55 min</p>
 
   <section class="card" id="top"></section>
+  <section class="card" id="forme"></section>
   <div class="wnav"><button type="button" data-w="-1" aria-label="Semaine précédente">‹</button><div class="wt" id="wtitle"></div><button type="button" data-w="1" aria-label="Semaine suivante">›</button></div>
   <div id="days"></div>
 
@@ -186,8 +196,22 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
   /* ---------- Allures : tout part du dernier test (allure 5 km, en s/km) ---------- */
   function p5() {
     var t = ST.tests[ST.tests.length - 1];
-    if (!t) return { v: 408, est: true };                       /* estimation : 5 km en 34:00 */
+    if (!t) { var e = runEst(); return e ? { v: e, est: 'run' } : { v: 408, est: true }; }   /* sans test : d'après tes footings, sinon 5 km en 34:00 */
     return { v: t.type === '10' ? t.sec / 2.085 / 5 : t.sec / 5, est: false };
+  }
+  /* Avant le premier test : allure 5 km estimée d'après tes 3 derniers footings faits en zone 2 (allure footing ≈ allure 5 km + 80 s, estimation prudente) */
+  function runEst() {
+    var top = ST.hrmax ? Math.round(0.77 * ST.hrmax) : 0, ps = [];
+    if (!top) return 0;
+    PLAN.forEach(function (_, w) { ['lun', 'mer', 'ven', 'dim'].forEach(function (d) {
+      var x = SS(w, d), st = ST.done[w + '-' + d] || {};
+      if (!x || !st.c || !(x.t === 'foot' || (x.t === 'long' && !x.fin))) return;
+      var sec = parseTime(st.time || ''), km = parseFloat(String(st.km || '').replace(',', '.')) || x.km, hr = parseInt(st.hr, 10) || 0;
+      if (sec > 600 && hr && hr <= top + 2) ps.push(sec / km);
+    }); });
+    ps = ps.slice(-3); if (!ps.length) return 0;
+    var avg = ps.reduce(function (a, b) { return a + b; }, 0) / ps.length;
+    return Math.min(408, Math.max(200, avg - 80));
   }
   function mmss(s) { s = Math.round(s); var m = Math.floor(s / 60), r = s % 60; return m + ':' + (r < 10 ? '0' : '') + r; }
   function hms(s) { s = Math.round(s); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60; return h ? h + ':' + (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r : mmss(s); }
@@ -297,13 +321,62 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
 
   /* ---------- Rendu ---------- */
   function key(w, d) { return w + '-' + d; }
-  function weekKm(w, onlyDone) { var t = 0; DK.forEach(function (d) { var s = PLAN[w][d]; if (s && (!onlyDone || (ST.done[key(w, d)] || {}).c)) t += info(s).km; }); return t; }
-  function weekCount(w) { var n = 0, d = 0; DK.forEach(function (k) { if (PLAN[w][k]) { n++; if ((ST.done[key(w, k)] || {}).c) d++; } }); return [d, n]; }
+  /* séance réellement prévue ce jour-là (après un éventuel échange de jours) */
+  function SS(w, d) { var m = ST.sw && ST.sw[w], src = m && m[d] ? m[d] : d; return PLAN[w][src]; }
+  function realKm(w, d) { var st = ST.done[key(w, d)] || {}, v = parseFloat(String(st.km || '').replace(',', '.')); return v > 0 && v < 60 ? v : info(SS(w, d)).km; }
+  function weekKm(w, onlyDone) { var t = 0; DK.forEach(function (d) { var s = SS(w, d); if (s && (!onlyDone || (ST.done[key(w, d)] || {}).c)) t += onlyDone ? realKm(w, d) : info(s).km; }); return t; }
+  function weekCount(w) { var n = 0, d = 0; DK.forEach(function (k) { if (SS(w, k)) { n++; if ((ST.done[key(w, k)] || {}).c) d++; } }); return [d, n]; }
+  function isPast(w, d) { return dayDate(w, d) < TODAY; }
+
+  /* ---------- Bilan d'une séance (footing et sortie longue : allure + cœur) ---------- */
+  function z2top() { return ST.hrmax ? Math.round(ZB[2] * ST.hrmax) : 0; }
+  function bilan(s, st) {
+    if (!s || !st.c) return null;
+    var r = { lv: '', t: '' }, sec = parseTime(st.time || ''), km = parseFloat(String(st.km || '').replace(',', '.')) || info(s).km, hr = parseInt(st.hr, 10) || 0;
+    if (s.t === 'foot' || (s.t === 'long' && !s.fin)) {
+      if (!sec || sec < 300) return st.rpe ? rpeOnly(st) : null;
+      var pace = sec / km, f = P().foot, top = z2top();
+      r.pace = pace;
+      if (hr && top) {
+        if (hr > top + 2) { r.lv = 'fast'; r.t = 'Trop vite : FC moyenne ' + hr + ' bpm, au-dessus de ta zone 2 (' + top + '). Ralentis la prochaine fois.'; }
+        else if (pace < f[0] - 10) { r.lv = 'ahead'; r.t = mmss(pace) + ' /km avec le cœur en zone 2 : tu es plus rapide que tes allures actuelles. Le prochain test va les remonter.'; }
+        else { r.lv = 'ok'; r.t = mmss(pace) + ' /km, cœur en zone 2 (' + hr + ' bpm) : parfait.'; }
+      } else {
+        if (pace < f[0] - 10) { r.lv = 'fast'; r.t = mmss(pace) + ' /km : plus rapide que prévu (' + mmss(f[0]) + ' – ' + mmss(f[1]) + '). Ajoute ta FC moyenne pour savoir si c\'était trop vite.'; }
+        else if (pace > f[1] + 20) { r.lv = 'slow'; r.t = mmss(pace) + ' /km : plus lent que prévu. Normal si tu étais fatigué ou s\'il y avait du vent.'; }
+        else { r.lv = 'ok'; r.t = mmss(pace) + ' /km : dans la fourchette, parfait.'; }
+      }
+      if (st.rpe === 3) r.t += ' Ressenti dur sur un footing : signe de fatigue.';
+      return r;
+    }
+    return st.rpe ? rpeOnly(st) : null;
+  }
+  function rpeOnly(st) { return { lv: st.rpe === 3 ? 'slow' : 'ok', t: st.rpe === 3 ? 'Séance ressentie dure : surveille ta récupération.' : st.rpe === 1 ? 'Séance ressentie facile.' : 'Séance ressentie correcte.' }; }
+  function bilanHtml(w, d) { var b = bilan(SS(w, d), ST.done[key(w, d)] || {}); return b ? '<p class="bil ' + b.lv + '">' + esc(b.t) + '</p>' : ''; }
+
+  /* ---------- Forme : ce que l'app remarque sur tes dernières séances ---------- */
+  function slots() { var a = []; PLAN.forEach(function (_, w) { DK.forEach(function (d) { if (SS(w, d)) a.push({ w: w, d: d, s: SS(w, d), st: ST.done[key(w, d)] || {}, date: dayDate(w, d) }); }); }); return a; }
+  function forme() {
+    var all = slots(), past = all.filter(function (x) { return x.date <= TODAY; }), done = past.filter(function (x) { return x.st.c; }), out = [];
+    var wk = new Date(TODAY); wk.setDate(wk.getDate() - 7);
+    var pain = all.filter(function (x) { return x.date >= wk && x.date <= TODAY && /douleur|mal |mal$|bless|gêne|gene/i.test(x.st.note || ''); }).pop();
+    if (pain) out.push(['bad', 'Douleur notée le ' + fdate(pain.date) + '. Si elle dure plus de 3 jours : 3 jours sans courir. Si elle revient à chaque sortie, consulte.']);
+    var last2 = done.slice(-2);
+    if (last2.length === 2 && last2.every(function (x) { return x.st.rpe === 3; })) out.push(['warn', 'Deux séances dures d\'affilée. Allège la prochaine : footing raccourci de 20 %, ou 2 répétitions de moins si c\'est du fractionné. Dors et mange assez.']);
+    var ez = done.map(function (x) { return bilan(x.s, x.st); }).filter(function (b) { return b && b.pace; }).slice(-3);
+    if (ez.filter(function (b) { return b.lv === 'fast'; }).length >= 2) out.push(['warn', 'Tes footings sont trop rapides. C\'est le piège n°1 : ralentis, c\'est le volume lent qui te fera progresser.']);
+    else if (ez.length >= 2 && ez.every(function (b) { return b.lv === 'ahead'; })) out.push(['ok', 'Tu cours plus vite que prévu avec le cœur en zone 2 : tu progresses. Le prochain test recalculera tes allures.']);
+    var cw = curWeek(), missed = past.filter(function (x) { return !x.st.c && x.w >= cw - 1 && x.date < TODAY; }).length;
+    if (missed >= 2) out.push(['warn', missed + ' séances ratées ces deux dernières semaines. Ne les rattrape pas : reprends au jour prévu. Si ça se répète, dis-le pour adapter le plan.']);
+    if (!out.length) out.push(['ok', done.length ? 'Rien à signaler : continue comme ça.' : 'Coche tes séances et remplis le bilan (temps, km, FC, ressenti) : l\'app te dira si tu vas trop vite ou si tu fatigues.']);
+    return out;
+  }
+  function renderForme() { $('#forme').innerHTML = '<h2>Ta forme</h2>' + forme().map(function (x) { return '<p class="bil ' + x[0] + '">' + esc(x[1]) + '</p>'; }).join(''); }
 
   function renderTop() {
     var days = Math.ceil((RACE - TODAY) / 864e5), all = 0, done = 0, km = 0;
     PLAN.forEach(function (_, w) { var c = weekCount(w); all += c[1]; done += c[0]; km += weekKm(w, true); });
-    $('#top').innerHTML = '<div class="stats"><div><b>' + (days > 0 ? 'J-' + days : days === 0 ? 'Jour J' : 'Fini') + '</b><span>avant la course</span></div><div><b>' + done + ' / ' + all + '</b><span>séances faites</span></div><div><b>' + nf(km) + '</b><span>km courus (plan)</span></div></div><div class="bar"><i style="width:' + (all ? done / all * 100 : 0) + '%"></i></div>';
+    $('#top').innerHTML = '<div class="stats"><div><b>' + (days > 0 ? 'J-' + days : days === 0 ? 'Jour J' : 'Fini') + '</b><span>avant la course</span></div><div><b>' + done + ' / ' + all + '</b><span>séances faites</span></div><div><b>' + nf(km) + '</b><span>km courus</span></div></div><div class="bar"><i style="width:' + (all ? done / all * 100 : 0) + '%"></i></div>';
   }
 
   function renderWeek() {
@@ -311,20 +384,23 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
     $('#wtitle').innerHTML = '<b>Semaine ' + (w + 1) + ' / 24' + (RECUP[w + 1] ? ' · récup' : '') + '</b><span>' + PHASE[PLAN[w].ph] + ' · ' + dates + ' · ' + c[0] + '/' + c[1] + ' faites · ' + nf(weekKm(w)) + ' km</span>' + (w !== curWeek() ? '<br><button type="button" class="btn today" data-w="0">Revenir à cette semaine</button>' : '');
     var h = '';
     DK.forEach(function (d) {
-      var s = PLAN[w][d]; if (!s) { h += '<p class="rest">' + DLAB[d] + ' ' + fdate(dayDate(w, d)) + ' : pas de course cette semaine.</p>'; return; }
+      var s = SS(w, d); if (!s) { h += '<p class="rest">' + DLAB[d] + ' ' + fdate(dayDate(w, d)) + ' : pas de course.</p>'; return; }
       var k = key(w, d), st = ST.done[k] || {}, o = info(s), isToday = iso(dayDate(w, d)) === iso(TODAY);
-      var tag = s.t === 'test5' || s.t === 'test10' ? 'TEST' : s.t === 'race' ? 'COURSE' : isToday ? "aujourd'hui" : '';
+      var tag = s.t === 'test5' || s.t === 'test10' ? 'TEST' : s.t === 'race' ? 'COURSE' : isToday ? "aujourd'hui" : (!st.c && isPast(w, d) ? 'ratée' : '');
       var wa = water(s, o, dayDate(w, d));
       h += '<article class="card day' + (st.c ? ' done' : '') + (isToday ? ' on' : '') + '" data-k="' + k + '" style="margin-bottom:0;border-bottom-left-radius:' + (OPEN[k] ? 0 : 12) + 'px;border-bottom-right-radius:' + (OPEN[k] ? 0 : 12) + 'px">' +
         '<button type="button" class="chk" data-c="' + k + '" aria-pressed="' + !!st.c + '" aria-label="Séance faite">' + (st.c ? '✓' : '') + '</button>' +
-        '<div class="info" data-o="' + k + '"><div class="dn">' + DLAB[d] + ' ' + fdate(dayDate(w, d)) + (tag ? '<span class="tg">' + tag + '</span>' : '') + (wa.need ? '<span class="tg wtr">' + (wa.cond ? 'eau si chaud' : 'eau') + '</span>' : '') + '</div><div class="tt">' + o.title + '</div><div class="mt">≈ ' + nf(o.km) + ' km · ≈ ' + Math.round(o.sec / 60) + ' min' + (st.c && st.time ? ' · fait en ' + esc(st.time) : '') + '</div></div>' +
+        '<div class="info" data-o="' + k + '"><div class="dn">' + DLAB[d] + ' ' + fdate(dayDate(w, d)) + (tag ? '<span class="tg' + (tag === 'ratée' ? ' miss' : '') + '">' + tag + '</span>' : '') + (wa.need ? '<span class="tg wtr">' + (wa.cond ? 'eau si chaud' : 'eau') + '</span>' : '') + '</div><div class="tt">' + o.title + '</div><div class="mt">≈ ' + nf(o.km) + ' km · ≈ ' + Math.round(o.sec / 60) + ' min' + (st.c && st.time ? ' · fait en ' + esc(st.time) : '') + '</div>' + (st.c ? '<div id="bl-' + k + '">' + bilanHtml(w, d) + '</div>' : '') + '</div>' +
         '<span class="arr" data-o="' + k + '">' + (OPEN[k] ? '▴' : '▾') + '</span></article>';
       if (OPEN[k]) {
         h += '<div class="card det" style="border-top-left-radius:0;border-top-right-radius:0">' + '<ol>' + o.steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>' +
           '<p class="why"><b>Pourquoi :</b> ' + o.why + '</p><p class="why"><b>Cœur :</b> ' + heart(s) + '</p><p class="why"><b>Eau :</b> ' + wa.txt + '</p>' + (o.tips.length ? '<ul class="tips">' + o.tips.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '') +
           (o.test ? '<div class="row2"><label>Ton temps sur ' + o.test + ' km (mm:ss)<input type="text" inputmode="numeric" placeholder="' + (o.test === 5 ? '31:30' : '1:02:00') + '" data-tt="' + k + '" data-km="' + o.test + '" value="' + esc(st.res || '') + '"></label><button type="button" class="btn cta" data-ts="' + k + '">Enregistrer</button></div>' : '') +
-          '<div class="row2"><label>Temps réel (facultatif)<input type="text" data-f="time" data-k="' + k + '" value="' + esc(st.time || '') + '" placeholder="45:00"></label><label>Km réels<input type="text" inputmode="decimal" data-f="km" data-k="' + k + '" value="' + esc(st.km || '') + '" placeholder="' + nf(o.km) + '"></label></div>' +
+          '<h3 class="bh">Ton bilan</h3>' +
+          '<div class="row2"><label>Temps<input type="text" inputmode="numeric" data-f="time" data-k="' + k + '" value="' + esc(st.time || '') + '" placeholder="45:00"></label><label>Km<input type="text" inputmode="decimal" data-f="km" data-k="' + k + '" value="' + esc(st.km || '') + '" placeholder="' + nf(o.km) + '"></label><label>FC moy.<input type="text" inputmode="numeric" data-f="hr" data-k="' + k + '" value="' + esc(st.hr || '') + '" placeholder="bpm"></label></div>' +
+          '<div class="rpe" role="group" aria-label="Ressenti">' + [[1, 'Facile'], [2, 'Correct'], [3, 'Dur']].map(function (x) { return '<button type="button" data-rpe="' + x[0] + '" data-k="' + k + '" aria-pressed="' + (st.rpe === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
           '<div class="row2"><label style="min-width:100%">Note (sensations, douleur…)<textarea data-f="note" data-k="' + k + '">' + esc(st.note || '') + '</textarea></label></div>' +
+          (st.c ? '' : '<div class="row2"><label>Déplacer cette séance<select data-mv="' + w + '-' + d + '"><option value="">—</option>' + DK.filter(function (x) { return x !== d; }).map(function (x) { return '<option value="' + x + '">' + DLAB[x] + ' ' + fdate(dayDate(w, x)) + (SS(w, x) ? ' (échange avec ' + info(SS(w, x)).title + ')' : '') + '</option>'; }).join('') + '</select></label></div>') +
           (FLASH && FLASH.k === k ? '<p class="flash">' + esc(FLASH.t) + '</p>' : '') + '</div>';
       }
       h += '<div style="height:10px"></div>';
@@ -333,9 +409,10 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
     $('#days').innerHTML = h; FLASH = '';
   }
 
+  function nextTest() { var n = slots().filter(function (x) { return /test/.test(x.s.t) && !x.st.c && x.date >= TODAY; })[0]; return n ? 'Prochain test : ' + DLAB[n.d].toLowerCase() + ' ' + fdate(n.date).replace(/\.$/, '') + '.' : ''; }
   function renderPaces() {
     var p = P(), t = p5(), last = ST.tests[ST.tests.length - 1];
-    var h = '<h2>Tes allures</h2><p class="note">' + (t.est ? 'Pas encore de test : allures estimées pour un 5 km en 34:00. Fais le test du mercredi 16 décembre.' : 'Calculées avec ton test du ' + fdate(new Date(last.d + 'T12:00:00')) + ' (' + last.type + ' km en ' + mmss(last.sec) + ').') + '</p>';
+    var h = '<h2>Tes allures</h2><p class="note">' + (t.est === 'run' ? 'Pas encore de test : allures estimées d\'après tes footings en zone 2 (5 km en ' + mmss(t.v * 5) + ' environ). ' + nextTest() : t.est ? 'Pas encore de test : allures estimées pour un 5 km en 34:00. Rentre la FC moyenne de tes footings pour une meilleure estimation. ' + nextTest() : 'Calculées avec ton test du ' + fdate(new Date(last.d + 'T12:00:00')) + ' (' + last.type + ' km en ' + mmss(last.sec) + ').') + '</p>';
     h += '<table><tr><th>Séance</th><th class="r">Allure</th></tr>' +
       '<tr><td>Footing, sortie longue</td><td class="r">' + prr(p.foot) + '</td></tr>' +
       '<tr><td>Seuil</td><td class="r">' + pr(p.seuil) + '</td></tr>' +
@@ -356,7 +433,7 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
     $('#prog').innerHTML = h;
   }
 
-  function render() { renderTop(); renderWeek(); renderPaces(); renderProg(); }
+  function render() { renderTop(); renderForme(); renderWeek(); renderPaces(); renderProg(); }
 
   function parseTime(v) {
     var p = String(v).trim().replace(/h/i, ':').replace(/[^\d:]/g, '').split(':').filter(function (x) { return x !== ''; }).map(Number);
@@ -375,6 +452,7 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
     if ((b = e.target.closest('[data-w]'))) { var dv = +b.getAttribute('data-w'); VIEW = dv === 0 ? curWeek() : Math.max(0, Math.min(23, VIEW + dv)); OPEN = {}; render(); return; }
     if ((b = e.target.closest('[data-gw]'))) { VIEW = +b.getAttribute('data-gw'); OPEN = {}; render(); window.scrollTo({ top: $('.wnav').offsetTop - 10, behavior: 'smooth' }); return; }
     if ((b = e.target.closest('[data-c]'))) { var k = b.getAttribute('data-c'), st = ST.done[k] || {}; st.c = !st.c; ST.done[k] = st; save(); render(); return; }
+    if ((b = e.target.closest('[data-rpe]'))) { var kr = b.getAttribute('data-k'), sr = ST.done[kr] || {}, v = +b.getAttribute('data-rpe'); if (sr.rpe === v) delete sr.rpe; else { sr.rpe = v; sr.c = true; } ST.done[kr] = sr; save(); render(); return; }
     if ((b = e.target.closest('[data-o]'))) { var k2 = b.getAttribute('data-o'); OPEN[k2] = !OPEN[k2]; renderWeek(); return; }
     if ((b = e.target.closest('[data-ts]'))) {
       var k3 = b.getAttribute('data-ts'), inp = document.querySelector('[data-tt="' + k3 + '"]'), km = +inp.getAttribute('data-km'), sec = parseTime(inp.value);
@@ -395,7 +473,18 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
   });
   document.addEventListener('change', function (e) {
     var t = e.target, f = t.getAttribute('data-f');
-    if (f) { var k = t.getAttribute('data-k'), st = ST.done[k] || {}; st[f] = t.value.trim(); if (f !== 'note' && st[f]) st.c = true; ST.done[k] = st; save(); renderTop(); renderProg(); return; }
+    if (f) {
+      var k = t.getAttribute('data-k'), st = ST.done[k] || {}, was = !!st.c; st[f] = t.value.trim(); if (f !== 'note' && st[f]) st.c = true; ST.done[k] = st; save();
+      if (st.c !== was) { render(); return; }
+      var bl = document.getElementById('bl-' + k), wd = k.split('-'); if (bl) bl.innerHTML = bilanHtml(+wd[0], wd[1]);
+      renderTop(); renderForme(); renderProg(); return;
+    }
+    if (t.hasAttribute && t.hasAttribute('data-mv') && t.value) {
+      var mv = t.getAttribute('data-mv').split('-'), w = +mv[0], a = mv[1], z = t.value, m = ST.sw = ST.sw || {}, cur = m[w] || {};
+      var sa = cur[a] || a, sz = cur[z] || z; cur[a] = sz; cur[z] = sa; m[w] = cur;
+      [a, z].forEach(function (x) { var kx = key(w, x); if (ST.done[kx] && !ST.done[kx].c) delete ST.done[kx]; });
+      save(); OPEN = {}; OPEN[key(w, z)] = true; FLASH = { k: key(w, z), t: 'Séance déplacée au ' + DLAB[z].toLowerCase() + '.' }; render(); return;
+    }
     if (t.id === 'hrmax') { var v = parseInt(t.value, 10); if (v >= 150 && v <= 230) ST.hrmax = v; else delete ST.hrmax; save(); render(); return; }
     if (t.id === 'imp' && t.files[0]) {
       var r = new FileReader(); r.onload = function () { try { var d = JSON.parse(r.result); if (d.app !== 'course10k') throw 0; ST = d.data; ST.done = ST.done || {}; ST.tests = ST.tests || []; save(); render(); $('#sflash').textContent = 'Données importées.'; } catch (x) { $('#sflash').textContent = 'Fichier invalide.'; } };
@@ -405,7 +494,7 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
 
   render();
   /* ouvre la séance du jour */
-  DK.forEach(function (d) { if (iso(dayDate(VIEW, d)) === iso(TODAY) && PLAN[VIEW][d]) { OPEN[key(VIEW, d)] = true; renderWeek(); } });
+  DK.forEach(function (d) { if (iso(dayDate(VIEW, d)) === iso(TODAY) && SS(VIEW, d)) { OPEN[key(VIEW, d)] = true; renderWeek(); } });
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').then(function (r) { r.update(); }).catch(function () {});
