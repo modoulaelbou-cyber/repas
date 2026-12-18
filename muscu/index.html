@@ -233,6 +233,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     crunch: { name: 'Crunch à la poulie à genoux', load: null, step: 2.5, unit: 'kg' },
     reardelt: { name: 'Oiseau haltères', load: 5, step: 1, unit: 'kg / haltère' },
     goblet: { name: 'Goblet squat', load: null, step: 2, unit: 'kg' },
+    squatb: { name: 'Squat barre (sur le dos)', load: null, step: 2.5, unit: 'kg (barre comprise)', alt: 'goblet' },
     legcurl: { name: 'Leg curl allongé', load: 23, step: 2.5, unit: 'kg' },
     revcrunch: { name: 'Reverse crunch', load: null, step: 0, unit: '' },
     pullup: { name: 'Tractions (max)', load: null, step: 0, unit: '', bw: true },
@@ -241,15 +242,16 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     compress: { name: 'Leg compression (max)', load: null, step: 0, unit: '', bw: true }
   };
   /* Variante aux haltères : même place dans le programme, charge à part */
-  var ALT = { curl: 'curldb', hammer: 'hammerdb', lateral: 'lateralc', incline: 'inclinec', triceps: 'tricepsdb', wrist: 'wristc', reardelt: 'reardeltc' };
+  var ALT = { curl: 'curldb', hammer: 'hammerdb', lateral: 'lateralc', incline: 'inclinec', triceps: 'tricepsdb', wrist: 'wristc', reardelt: 'reardeltc', goblet: 'squatb' };
   var LAB = {};
   for (var ak in ALT) { var c1 = /poulie|corde/.test(EX[ak].name); LAB[ak] = c1 ? 'à la poulie' : 'aux haltères'; LAB[ALT[ak]] = c1 ? 'aux haltères' : 'à la poulie'; }
+  LAB.goblet = 'en goblet (haltère)'; LAB.squatb = 'à la barre';
   function baseEx(ex) { return EX[ex].alt || ex; }
   /* Images libres de droits (Wikimedia Commons) et recherches pour voir la machine */
   var PICS = {
     chest: ['chest-1'], chestlight: ['chest-1'], incline: ['incline-1', 'incline-2'], pulldown: ['pulldown-1', 'pulldown-2'],
     row: ['row-1', 'row-2'], lateral: ['lateral-1', 'lateral-2'], triceps: ['tricepsr-1', 'tricepsr-2'], hammer: ['hammer-1', 'hammer-2'],
-    wrist: ['wrist-1'], crunch: ['crunch-1'], curl: ['curl-1', 'curl-2'], revcrunch: ['revcrunch-1', 'revcrunch-2'], reardelt: ['reardelt-1'], goblet: ['goblet-1'], legcurl: ['legcurl-1', 'legcurl-2'],
+    wrist: ['wrist-1'], crunch: ['crunch-1'], curl: ['curl-1', 'curl-2'], revcrunch: ['revcrunch-1', 'revcrunch-2'], reardelt: ['reardelt-1'], goblet: ['goblet-1'], squatb: ['squatb-1', 'squatb-2'], legcurl: ['legcurl-1', 'legcurl-2'],
     curldb: ['curldb-1', 'curldb-2'], hammerdb: ['hammerdb-1', 'hammerdb-2'],
     pullup: ['pullup-1', 'pullup-2'], pushup: ['pushup-1', 'pushup-2'], lateralc: ['lateralc-1', 'lateralc-2'], inclinec: ['inclinec-1', 'inclinec-2'], wristc: ['wristc-1', 'wristc-2'], reardeltc: ['reardeltc-1', 'reardeltc-2'], tricepsdb: ['tricepsdb-1', 'tricepsdb-2']
   };
@@ -275,6 +277,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     crunch: ['Abdominaux (grand droit)', 'obliques'],
     reardelt: ['Arrière des épaules', 'haut du dos'],
     goblet: ['Quadriceps', 'fessiers', 'gainage'],
+    squatb: ['Quadriceps', 'fessiers', 'adducteurs', 'bas du dos'],
     legcurl: ['Ischio-jambiers (arrière des cuisses)', 'mollets'],
     revcrunch: ['Bas des abdominaux', 'fléchisseurs de hanche'],
     pullup: ['Grand dorsal (dos)', 'biceps', 'avant-bras (prise)'],
@@ -283,7 +286,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     compress: ['Abdominaux (bas)', 'fléchisseurs de hanche', 'souplesse des ischios']
   };
   /* Nom court pour le résumé du jour */
-  var MSHORT = { chest: 'pecs', chestlight: 'pecs', incline: 'haut des pecs', pulldown: 'dos', row: 'dos', lateral: 'épaules', triceps: 'triceps', curl: 'biceps', hammer: 'biceps', curldb: 'biceps', hammerdb: 'biceps', lateralc: 'épaules', inclinec: 'pecs', tricepsdb: 'triceps', wristc: 'avant-bras', reardeltc: 'épaules', wrist: 'avant-bras', crunch: 'abdos', reardelt: 'arrière d\'épaules', goblet: 'jambes', legcurl: 'jambes', revcrunch: 'abdos', pullup: 'dos', pushup: 'pecs', pike: 'épaules', compress: 'abdos' };
+  var MSHORT = { chest: 'pecs', chestlight: 'pecs', incline: 'haut des pecs', pulldown: 'dos', row: 'dos', lateral: 'épaules', triceps: 'triceps', curl: 'biceps', hammer: 'biceps', curldb: 'biceps', hammerdb: 'biceps', lateralc: 'épaules', inclinec: 'pecs', tricepsdb: 'triceps', wristc: 'avant-bras', reardeltc: 'épaules', wrist: 'avant-bras', crunch: 'abdos', reardelt: 'arrière d\'épaules', goblet: 'jambes', squatb: 'jambes', legcurl: 'jambes', revcrunch: 'abdos', pullup: 'dos', pushup: 'pecs', pike: 'épaules', compress: 'abdos' };
   /* ---------- Schéma des muscles (dessiné en SVG, rien à télécharger) ---------- */
   var MREG = {
     chest: [['chest'], ['frontdelt', 'triceps']], chestlight: [['chest'], ['frontdelt', 'triceps']],
@@ -294,7 +297,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     curl: [['biceps'], ['forearm']], curldb: [['biceps'], ['forearm']], hammer: [['biceps', 'forearm'], []], hammerdb: [['biceps', 'forearm'], []],
     wrist: [['forearm'], []], wristc: [['forearm'], []], crunch: [['abs'], ['obliques']], revcrunch: [['abs'], ['obliques']],
     reardelt: [['reardelt'], ['upperback', 'traps']], reardeltc: [['reardelt'], ['upperback', 'traps']],
-    goblet: [['quads', 'glutes'], ['hams', 'abs', 'lowback']], legcurl: [['hams'], ['calves']],
+    goblet: [['quads', 'glutes'], ['hams', 'abs', 'lowback']], squatb: [['quads', 'glutes'], ['hams', 'lowback', 'abs']], legcurl: [['hams'], ['calves']],
     pullup: [['lats'], ['biceps', 'upperback', 'forearm']], pushup: [['chest'], ['triceps', 'frontdelt', 'abs']],
     pike: [['frontdelt', 'sidedelt'], ['triceps', 'chest', 'traps']], compress: [['abs'], ['quads', 'obliques', 'hams']]
   };
@@ -347,6 +350,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     compress: 'Assis jambes tendues, mains au sol à côté des genoux : tu décolles les jambes tendues le plus haut possible, sans t\'aider des mains. Compte les levées.',
     crunch: 'Ici assis ; toi tu fais pareil à genoux, la corde derrière la tête.',
     goblet: 'Même descente ; pour le goblet, tiens un seul haltère contre la poitrine.',
+    squatb: 'Dans un rack, sécurités réglées juste sous ta position basse. Barre posée sur les trapèzes (pas sur l\'os de la nuque), pieds largeur d\'épaules, descends au moins à la parallèle en gardant le dos droit et les talons au sol. Échauffement : barre vide, puis 1–2 séries de montée.',
     revcrunch: 'Ici jambes tendues ; pour le reverse crunch, garde les genoux pliés et ramène-les vers la poitrine en décollant un peu les fesses.'
   };
   var QUERY = {
@@ -354,7 +358,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     pulldown: 'tirage vertical poulie haute', row: 'rowing poulie basse assis', lateral: 'élévations latérales haltères',
     triceps: 'extension triceps corde poulie haute', curl: 'curl biceps poulie basse barre', hammer: 'curl marteau corde poulie', curldb: 'curl biceps haltères debout', lateralc: 'élévation latérale poulie basse un bras', inclinec: 'développé incliné poulie basse un bras', tricepsdb: 'extension triceps haltère derrière la tête', wristc: 'wrist curl poulie basse', reardeltc: 'oiseau poulie un bras', hammerdb: 'curl marteau haltères',
     wrist: 'flexion des poignets haltères assis', crunch: 'crunch poulie haute à genoux', reardelt: 'oiseau haltères buste penché',
-    goblet: 'goblet squat haltère', legcurl: 'leg curl allongé machine', revcrunch: 'reverse crunch au sol', pullup: 'tractions pronation barre fixe', pushup: 'pompes au sol bonne technique', pike: 'pike push up tutorial', compress: 'leg compression seated pike lift'
+    goblet: 'goblet squat haltère', squatb: 'squat barre dos technique', legcurl: 'leg curl allongé machine', revcrunch: 'reverse crunch au sol', pullup: 'tractions pronation barre fixe', pushup: 'pompes au sol bonne technique', pike: 'pike push up tutorial', compress: 'leg compression seated pike lift'
   };
   var OPEN = {}, flashRec = '';
   function thumbHtml(ex, key) {
