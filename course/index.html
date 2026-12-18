@@ -201,19 +201,18 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
     if (!t) { var e = runEst(); return e ? { v: e, est: 'run' } : { v: 408, est: true }; }   /* sans test : d'après tes footings, sinon 5 km en 34:00 */
     return { v: t.type === '10' ? t.sec / 2.085 / 5 : t.sec / 5, est: false };
   }
-  /* Avant le premier test : allure 5 km estimée d'après tes 3 derniers footings faits en zone 2 (allure footing ≈ allure 5 km + 80 s, estimation prudente) */
+  /* Avant le premier test : allure 5 km estimée d'après tes 3 derniers footings faits en zone 2 (allure 5 km ≈ allure footing − 50 s : prudent, car on court souvent ses footings un peu vite au début) */
   function runEst() {
     var top = ST.hrmax ? Math.round(0.77 * ST.hrmax) : 0, ps = [];
-    if (!top) return 0;
     PLAN.forEach(function (_, w) { ['lun', 'mer', 'ven', 'dim'].forEach(function (d) {
       var x = SS(w, d), st = ST.done[w + '-' + d] || {};
       if (!x || !st.c || !(x.t === 'foot' || (x.t === 'long' && !x.fin))) return;
       var sec = parseTime(st.time || ''), km = parseFloat(String(st.km || '').replace(',', '.')) || x.km, hr = parseInt(st.hr, 10) || 0;
-      if (sec > 600 && hr && hr <= top + 2) ps.push(sec / km);
+      if (sec > 600 && !(hr && top && hr > top + 2)) ps.push(sec / km);
     }); });
     ps = ps.slice(-3); if (!ps.length) return 0;
     var avg = ps.reduce(function (a, b) { return a + b; }, 0) / ps.length;
-    return Math.min(408, Math.max(200, avg - 80));
+    return Math.min(408, Math.max(200, avg - 50));
   }
   function mmss(s) { s = Math.round(s); var m = Math.floor(s / 60), r = s % 60; return m + ':' + (r < 10 ? '0' : '') + r; }
   function hms(s) { s = Math.round(s); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60; return h ? h + ':' + (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r : mmss(s); }
@@ -274,7 +273,8 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
       var k = s.t === 'test5' ? 5 : 10;
       o.title = 'TEST ' + k + ' km à fond'; o.km = k + WU + CD; o.sec = 25 * 60 + k * (k === 5 ? p.b : p.as10); o.test = k;
       wu();
-      o.steps.push(k + ' km le plus vite possible, mais réguliers : pars à ' + pr(k === 5 ? p.b + 5 : p.as10) + ' et accélère seulement sur le dernier km.');
+      var pe = p5().est;
+      o.steps.push(k + ' km le plus vite possible, mais réguliers. ' + (pe === true ? 'Pas encore de repère fiable : pars à une allure « dure mais tenable », où tu peux encore dire 2 ou 3 mots, puis accélère sur le dernier km.' : 'Pars vers ' + pr(k === 5 ? p.b + 5 : p.as10) + (pe ? ' (estimation : si c\'est facile, accélère dès le 2e km)' : '') + ' et accélère sur le dernier km.'));
       cd();
       o.why = 'Ce test recalcule toutes tes allures pour les semaines suivantes. Entre ton temps ci-dessous.';
       o.tips.push('Sur un parcours plat que tu connais. Pas de séance dure la veille.');
@@ -397,7 +397,7 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
       if (OPEN[k]) {
         h += '<div class="card det" style="border-top-left-radius:0;border-top-right-radius:0">' + '<ol>' + o.steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>' +
           '<p class="why"><b>Pourquoi :</b> ' + o.why + '</p><p class="why"><b>Cœur :</b> ' + heart(s) + '</p><p class="why"><b>Eau :</b> ' + wa.txt + '</p>' + (o.tips.length ? '<ul class="tips">' + o.tips.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '') +
-          (o.test ? '<div class="row2"><label>Ton temps sur ' + o.test + ' km (mm:ss)<input type="text" inputmode="numeric" placeholder="' + (o.test === 5 ? '31:30' : '1:02:00') + '" data-tt="' + k + '" data-km="' + o.test + '" value="' + esc(fmtTime(st.res)) + '" data-time="1" autocomplete="off"></label><button type="button" class="btn cta" data-ts="' + k + '">Enregistrer</button></div>' : '') +
+          (o.test ? '<div class="row2"><label>Ton temps (mm:ss)<input type="text" inputmode="numeric" placeholder="' + (o.test === 5 ? '31:30' : '1:02:00') + '" data-tt="' + k + '" data-km="' + o.test + '" value="' + esc(fmtTime(st.res)) + '" data-time="1" autocomplete="off"></label><label>Distance (km)<input type="text" inputmode="decimal" data-td="' + k + '" value="' + esc(st.tdist || '') + '" placeholder="' + o.test + '"></label><button type="button" class="btn cta" data-ts="' + k + '">Enregistrer</button></div>' : '') +
           '<h3 class="bh">Ton bilan</h3>' +
           '<div class="row2"><label>Temps<input type="text" inputmode="numeric" data-f="time" data-k="' + k + '" value="' + esc(fmtTime(st.time)) + '" placeholder="45:00" data-time="1" autocomplete="off"></label><label>Km<input type="text" inputmode="decimal" data-f="km" data-k="' + k + '" value="' + esc(st.km || '') + '" placeholder="' + nf(o.km) + '"></label><label>FC moy.<input type="text" inputmode="numeric" data-f="hr" data-k="' + k + '" value="' + esc(st.hr || '') + '" placeholder="bpm"></label></div>' +
           '<div class="rpe" role="group" aria-label="Ressenti">' + [[1, 'Facile'], [2, 'Correct'], [3, 'Dur']].map(function (x) { return '<button type="button" data-rpe="' + x[0] + '" data-k="' + k + '" aria-pressed="' + (st.rpe === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
@@ -414,7 +414,7 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
   function nextTest() { var n = slots().filter(function (x) { return /test/.test(x.s.t) && !x.st.c && x.date >= TODAY; })[0]; return n ? 'Prochain test : ' + DLAB[n.d].toLowerCase() + ' ' + fdate(n.date).replace(/\.$/, '') + '.' : ''; }
   function renderPaces() {
     var p = P(), t = p5(), last = ST.tests[ST.tests.length - 1];
-    var h = '<h2>Tes allures</h2><p class="note">' + (t.est === 'run' ? 'Pas encore de test : allures estimées d\'après tes footings en zone 2 (5 km en ' + mmss(t.v * 5) + ' environ). ' + nextTest() : t.est ? 'Pas encore de test : allures estimées pour un 5 km en 34:00. Rentre la FC moyenne de tes footings pour une meilleure estimation. ' + nextTest() : 'Calculées avec ton test du ' + fdate(new Date(last.d + 'T12:00:00')) + ' (' + last.type + ' km en ' + mmss(last.sec) + ').') + '</p>';
+    var h = '<h2>Tes allures</h2><p class="note">' + (t.est === 'run' ? 'Pas encore de test : allures estimées d\'après tes footings (5 km en ' + mmss(t.v * 5) + ' environ). ' + nextTest() : t.est ? 'Pas encore de test : allures estimées pour un 5 km en 34:00. Rentre le temps et les km de tes footings pour une meilleure estimation. ' + nextTest() : 'Calculées avec ton test du ' + fdate(new Date(last.d + 'T12:00:00')) + ' (' + last.type + ' km en ' + mmss(last.sec) + ').') + '</p>';
     h += '<table><tr><th>Séance</th><th class="r">Allure</th></tr>' +
       '<tr><td>Footing, sortie longue</td><td class="r">' + prr(p.foot) + '</td></tr>' +
       '<tr><td>Seuil</td><td class="r">' + pr(p.seuil) + '</td></tr>' +
@@ -466,10 +466,12 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
     if ((b = e.target.closest('[data-o]'))) { var k2 = b.getAttribute('data-o'); OPEN[k2] = !OPEN[k2]; renderWeek(); return; }
     if ((b = e.target.closest('[data-ts]'))) {
       var k3 = b.getAttribute('data-ts'), inp = document.querySelector('[data-tt="' + k3 + '"]'), km = +inp.getAttribute('data-km'), sec = parseTime(inp.value);
-      var wd = k3.split('-'), d = iso(dayDate(+wd[0], wd[1]));
+      var wd = k3.split('-'), d = iso(dayDate(+wd[0], wd[1])), di = document.querySelector('[data-td="' + k3 + '"]'), dist = di ? parseFloat(String(di.value).replace(',', '.')) : 0;
+      if (dist && (dist < km * 0.8 || dist > km * 1.3)) { FLASH = { k: k3, t: 'Distance invalide : mets la distance courue, par exemple ' + nf(km * 1.04, 2) + '.' }; renderWeek(); return; }
+      var raw = sec; if (dist) sec = Math.round(sec * km / dist);   /* ramène le temps à la distance exacte du test */
       if (sec < 600) { FLASH = { k: k3, t: 'Temps invalide : écris par exemple 31:30 ou 1:02:00.' }; renderWeek(); return; }
-      addTest(km, sec, d); var st3 = ST.done[k3] || {}; st3.c = true; st3.res = fmtTime(inp.value); st3.time = st3.time || st3.res; ST.done[k3] = st3; save();
-      FLASH = { k: k3, t: 'Enregistré : toutes tes allures sont recalculées.' }; render(); return;
+      addTest(km, sec, d); var st3 = ST.done[k3] || {}; st3.c = true; st3.res = fmtTime(inp.value); st3.time = st3.time || st3.res; if (dist) { st3.tdist = di.value.trim(); st3.km = st3.km || st3.tdist; } else delete st3.tdist; ST.done[k3] = st3; save();
+      FLASH = { k: k3, t: 'Enregistré' + (dist && dist !== km ? ' : ' + mmss(raw) + ' sur ' + nf(dist, 2) + ' km, soit ' + mmss(sec) + ' sur ' + km + ' km' : '') + '. Toutes tes allures sont recalculées.' }; render(); return;
     }
     if (e.target.id === 'mt-ok') {
       var km2 = +$('#mt-km').value, sec2 = parseTime($('#mt-time').value);
