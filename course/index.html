@@ -184,6 +184,8 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
   var ST;
   try { ST = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { ST = {}; }
   ST.done = ST.done || {}; ST.tests = ST.tests || [];
+  /* correction : un temps tapé sans « : » (ex. 2652) était lu comme 2652 minutes */
+  ST.tests.forEach(function (t) { if (t.sec >= 3 * 3600 && t.sec % 60 === 0) { var r = parseTime(String(t.sec / 60)); if (r) t.sec = r; } });
   function save() { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) {} }
 
   function dayDate(w, d) { var x = new Date(START); x.setDate(x.getDate() + w * 7 + DOFF[d]); return x; }
@@ -390,14 +392,14 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
       var wa = water(s, o, dayDate(w, d));
       h += '<article class="card day' + (st.c ? ' done' : '') + (isToday ? ' on' : '') + '" data-k="' + k + '" style="margin-bottom:0;border-bottom-left-radius:' + (OPEN[k] ? 0 : 12) + 'px;border-bottom-right-radius:' + (OPEN[k] ? 0 : 12) + 'px">' +
         '<button type="button" class="chk" data-c="' + k + '" aria-pressed="' + !!st.c + '" aria-label="Séance faite">' + (st.c ? '✓' : '') + '</button>' +
-        '<div class="info" data-o="' + k + '"><div class="dn">' + DLAB[d] + ' ' + fdate(dayDate(w, d)) + (tag ? '<span class="tg' + (tag === 'ratée' ? ' miss' : '') + '">' + tag + '</span>' : '') + (wa.need ? '<span class="tg wtr">' + (wa.cond ? 'eau si chaud' : 'eau') + '</span>' : '') + '</div><div class="tt">' + o.title + '</div><div class="mt">≈ ' + nf(o.km) + ' km · ≈ ' + Math.round(o.sec / 60) + ' min' + (st.c && st.time ? ' · fait en ' + esc(st.time) : '') + '</div>' + (st.c ? '<div id="bl-' + k + '">' + bilanHtml(w, d) + '</div>' : '') + '</div>' +
+        '<div class="info" data-o="' + k + '"><div class="dn">' + DLAB[d] + ' ' + fdate(dayDate(w, d)) + (tag ? '<span class="tg' + (tag === 'ratée' ? ' miss' : '') + '">' + tag + '</span>' : '') + (wa.need ? '<span class="tg wtr">' + (wa.cond ? 'eau si chaud' : 'eau') + '</span>' : '') + '</div><div class="tt">' + o.title + '</div><div class="mt">≈ ' + nf(o.km) + ' km · ≈ ' + Math.round(o.sec / 60) + ' min' + (st.c && st.time ? ' · fait en ' + esc(fmtTime(st.time)) : '') + '</div>' + (st.c ? '<div id="bl-' + k + '">' + bilanHtml(w, d) + '</div>' : '') + '</div>' +
         '<span class="arr" data-o="' + k + '">' + (OPEN[k] ? '▴' : '▾') + '</span></article>';
       if (OPEN[k]) {
         h += '<div class="card det" style="border-top-left-radius:0;border-top-right-radius:0">' + '<ol>' + o.steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>' +
           '<p class="why"><b>Pourquoi :</b> ' + o.why + '</p><p class="why"><b>Cœur :</b> ' + heart(s) + '</p><p class="why"><b>Eau :</b> ' + wa.txt + '</p>' + (o.tips.length ? '<ul class="tips">' + o.tips.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '') +
-          (o.test ? '<div class="row2"><label>Ton temps sur ' + o.test + ' km (mm:ss)<input type="text" inputmode="numeric" placeholder="' + (o.test === 5 ? '31:30' : '1:02:00') + '" data-tt="' + k + '" data-km="' + o.test + '" value="' + esc(st.res || '') + '"></label><button type="button" class="btn cta" data-ts="' + k + '">Enregistrer</button></div>' : '') +
+          (o.test ? '<div class="row2"><label>Ton temps sur ' + o.test + ' km (mm:ss)<input type="text" inputmode="numeric" placeholder="' + (o.test === 5 ? '31:30' : '1:02:00') + '" data-tt="' + k + '" data-km="' + o.test + '" value="' + esc(fmtTime(st.res)) + '" data-time="1" autocomplete="off"></label><button type="button" class="btn cta" data-ts="' + k + '">Enregistrer</button></div>' : '') +
           '<h3 class="bh">Ton bilan</h3>' +
-          '<div class="row2"><label>Temps<input type="text" inputmode="numeric" data-f="time" data-k="' + k + '" value="' + esc(st.time || '') + '" placeholder="45:00"></label><label>Km<input type="text" inputmode="decimal" data-f="km" data-k="' + k + '" value="' + esc(st.km || '') + '" placeholder="' + nf(o.km) + '"></label><label>FC moy.<input type="text" inputmode="numeric" data-f="hr" data-k="' + k + '" value="' + esc(st.hr || '') + '" placeholder="bpm"></label></div>' +
+          '<div class="row2"><label>Temps<input type="text" inputmode="numeric" data-f="time" data-k="' + k + '" value="' + esc(fmtTime(st.time)) + '" placeholder="45:00" data-time="1" autocomplete="off"></label><label>Km<input type="text" inputmode="decimal" data-f="km" data-k="' + k + '" value="' + esc(st.km || '') + '" placeholder="' + nf(o.km) + '"></label><label>FC moy.<input type="text" inputmode="numeric" data-f="hr" data-k="' + k + '" value="' + esc(st.hr || '') + '" placeholder="bpm"></label></div>' +
           '<div class="rpe" role="group" aria-label="Ressenti">' + [[1, 'Facile'], [2, 'Correct'], [3, 'Dur']].map(function (x) { return '<button type="button" data-rpe="' + x[0] + '" data-k="' + k + '" aria-pressed="' + (st.rpe === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
           '<div class="row2"><label style="min-width:100%">Note (sensations, douleur…)<textarea data-f="note" data-k="' + k + '">' + esc(st.note || '') + '</textarea></label></div>' +
           (st.c ? '' : '<div class="row2"><label>Déplacer cette séance<select data-mv="' + w + '-' + d + '"><option value="">—</option>' + DK.filter(function (x) { return x !== d; }).map(function (x) { return '<option value="' + x + '">' + DLAB[x] + ' ' + fdate(dayDate(w, x)) + (SS(w, x) ? ' (échange avec ' + info(SS(w, x)).title + ')' : '') + '</option>'; }).join('') + '</select></label></div>') +
@@ -421,7 +423,7 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
     h += '<p class="note" style="margin-top:10px">Temps prévu sur 10 km aujourd\'hui : <b>' + hms(10 * p.as10) + '</b> · Objectif : <b>sous 55:00</b> (5:30 /km).</p>';
     h += '<div class="row2"><label>Ta FC max (bpm)<input type="text" inputmode="numeric" id="hrmax" value="' + esc(ST.hrmax || '') + '" placeholder="ex. 200"></label></div>' +
       '<p class="note">' + (ST.hrmax ? 'Zones : ' + [1, 2, 3, 4, 5].map(function (z) { return 'Z' + z + ' ' + (z === 1 ? '<' + (Math.round(ZB[1] * ST.hrmax) + 1) : Math.round(ZB[z - 1] * ST.hrmax) + 1 + (z === 5 ? '+' : '–' + Math.round(ZB[z] * ST.hrmax))); }).join(' · ') + ' bpm.' : 'Entre ta FC max pour voir tes zones en battements par minute dans chaque séance. Sans valeur mesurée, prends 220 moins ton âge.') + '</p>';
-    h += '<details><summary>Ajouter un test à la main</summary><div class="row2"><label>Distance<input type="text" id="mt-km" value="5" inputmode="numeric"></label><label>Temps (mm:ss)<input type="text" id="mt-time" placeholder="33:48"></label><button class="btn cta" type="button" id="mt-ok">Ajouter</button></div></details>';
+    h += '<details><summary>Ajouter un test à la main</summary><div class="row2"><label>Distance<input type="text" id="mt-km" value="5" inputmode="numeric"></label><label>Temps (mm:ss)<input type="text" inputmode="numeric" id="mt-time" placeholder="33:48" data-time="1" autocomplete="off"></label><button class="btn cta" type="button" id="mt-ok">Ajouter</button></div></details>';
     $('#paces').innerHTML = h;
   }
 
@@ -435,7 +437,15 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
 
   function render() { renderTop(); renderForme(); renderWeek(); renderPaces(); renderProg(); }
 
+  /* "2715" → "27:15", "10230" → "1:02:30" (le clavier numérique de l'iPhone n'a pas de « : ») */
+  function fmtTime(v) {
+    var t = String(v || '').trim(); if (/[^\d]/.test(t)) return t;
+    var d = t.slice(0, 6); if (d.length <= 2) return d;
+    if (d.length <= 4) return d.slice(0, d.length - 2) + ':' + d.slice(-2);
+    return d.slice(0, d.length - 4) + ':' + d.slice(-4, -2) + ':' + d.slice(-2);
+  }
   function parseTime(v) {
+    v = fmtTime(v);
     var p = String(v).trim().replace(/h/i, ':').replace(/[^\d:]/g, '').split(':').filter(function (x) { return x !== ''; }).map(Number);
     if (!p.length || p.some(isNaN)) return 0;
     return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : p[0] * 60;
@@ -458,7 +468,7 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
       var k3 = b.getAttribute('data-ts'), inp = document.querySelector('[data-tt="' + k3 + '"]'), km = +inp.getAttribute('data-km'), sec = parseTime(inp.value);
       var wd = k3.split('-'), d = iso(dayDate(+wd[0], wd[1]));
       if (sec < 600) { FLASH = { k: k3, t: 'Temps invalide : écris par exemple 31:30 ou 1:02:00.' }; renderWeek(); return; }
-      addTest(km, sec, d); var st3 = ST.done[k3] || {}; st3.c = true; st3.res = inp.value; st3.time = st3.time || inp.value; ST.done[k3] = st3; save();
+      addTest(km, sec, d); var st3 = ST.done[k3] || {}; st3.c = true; st3.res = fmtTime(inp.value); st3.time = st3.time || st3.res; ST.done[k3] = st3; save();
       FLASH = { k: k3, t: 'Enregistré : toutes tes allures sont recalculées.' }; render(); return;
     }
     if (e.target.id === 'mt-ok') {
@@ -471,10 +481,16 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
       a.href = URL.createObjectURL(blob); a.download = 'prepa-10k-' + iso(TODAY) + '.json'; a.click(); $('#sflash').textContent = 'Fichier exporté.'; return;
     }
   });
+  /* ajoute les « : » tout seul pendant la frappe */
+  document.addEventListener('input', function (e) {
+    var t = e.target; if (!t.hasAttribute || !t.hasAttribute('data-time')) return;
+    var d = t.value.replace(/\D/g, '').slice(0, 6), f = fmtTime(d);
+    if (t.value !== f) t.value = f;
+  });
   document.addEventListener('change', function (e) {
     var t = e.target, f = t.getAttribute('data-f');
     if (f) {
-      var k = t.getAttribute('data-k'), st = ST.done[k] || {}, was = !!st.c; st[f] = t.value.trim(); if (f !== 'note' && st[f]) st.c = true; ST.done[k] = st; save();
+      var k = t.getAttribute('data-k'), st = ST.done[k] || {}, was = !!st.c; st[f] = f === 'time' ? fmtTime(t.value) : t.value.trim(); if (f !== 'note' && st[f]) st.c = true; ST.done[k] = st; save();
       if (st.c !== was) { render(); return; }
       var bl = document.getElementById('bl-' + k), wd = k.split('-'); if (bl) bl.innerHTML = bilanHtml(+wd[0], wd[1]);
       renderTop(); renderForme(); renderProg(); return;
