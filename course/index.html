@@ -227,26 +227,35 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
   var WU = 2.2, CD = 1.5; /* km d'échauffement (15 min) et de retour au calme (10 min), environ */
   function info(s) {
     var p = P(), fm = (p.foot[0] + p.foot[1]) / 2, o = { steps: [], tips: [] };
-    function wu() { o.steps.push('Échauffement : 15 min de footing à ' + prr(p.foot) + ', puis 4 lignes droites de 20 s en accélérant.'); }
-    function cd() { o.steps.push('Retour au calme : 10 min de footing très lent, puis étirements légers.'); }
+    function ld(n) { var N = n; return '<b>Lignes droites</b> : ' + N + ' fois 20 s (environ 80 à 100 m). Pars doucement et accélère progressivement jusqu\'à une allure rapide mais relâchée, sans sprinter à fond. <b>Entre chaque : reviens au point de départ en marchant</b> (environ 40 s), puis repars.'; }
+    function wu() {
+      o.steps.push('<b>Échauffement : 15 min de footing lent</b> à ' + prr(p.foot) + ' (zone 2 : tu peux parler).');
+      o.steps.push(ld(4) + ' Elles réveillent tes jambes pour la vitesse.');
+      o.steps.push('<b>Marche 2 min</b> pour souffler, puis lance la partie principale.');
+    }
+    function cd() { o.steps.push('<b>Retour au calme : 10 min de footing très lent</b> (encore plus lent que l\'échauffement), puis 5 min de marche.'); o.steps.push('<b>Étirements légers</b> : mollets, avant et arrière des cuisses, fessiers, 30 s chacun, sans forcer.'); }
     if (s.t === 'foot') {
       o.title = 'Footing ' + s.km + ' km' + (s.x ? ' + ' + s.x + ' lignes droites' : ''); o.km = s.km; o.sec = s.km * fm;
-      o.steps.push(s.km + ' km à ' + prr(p.foot) + '. Tu dois pouvoir parler en phrases complètes.');
-      if (s.x) o.steps.push('À la fin : ' + s.x + ' lignes droites de 20 s, rapides mais relâchées. Reviens en marchant entre chaque.');
+      o.steps.push('<b>' + s.km + ' km sans t\'arrêter</b> à ' + prr(p.foot) + '. Tu dois pouvoir parler en phrases complètes. Pas d\'échauffement à part : les 5 premières minutes, pars encore plus lentement.');
+      if (s.x) o.steps.push('À la fin, ' + ld(s.x).charAt(0).toLowerCase() + ld(s.x).slice(1));
+      o.steps.push('<b>Marche 5 min</b> pour finir, puis étirements légers (30 s par muscle).');
       o.why = 'Construire ton endurance et récupérer. Lent = efficace : c\'est là que ton cœur et tes jambes progressent sans te casser.';
       o.tips.push('Trop lent ? C\'est normal. Si tu dépasses le haut de la fourchette, ralentis.');
     } else if (s.t === 'long') {
       o.title = 'Sortie longue ' + s.km + ' km' + (s.fin ? ' (fin à allure 10 km)' : ''); o.km = s.km; o.sec = (s.km - s.fin) * fm + s.fin * p.as10;
-      o.steps.push((s.km - s.fin) + ' km à ' + prr(p.foot) + ', réguliers du début à la fin.');
-      if (s.fin) o.steps.push('Les ' + s.fin + ' derniers km à ton allure 10 km : ' + pr(p.as10) + '.');
+      o.steps.push('<b>' + (s.km - s.fin) + ' km sans t\'arrêter</b> à ' + prr(p.foot) + ', réguliers du début à la fin. Les 10 premières minutes, pars au bas de la fourchette.');
+      if (s.fin) o.steps.push('<b>Puis les ' + s.fin + ' derniers km à ton allure 10 km</b> : ' + pr(p.as10) + ', sans pause entre les deux parties.');
+      o.steps.push('<b>Marche 5 min</b> pour finir, puis étirements légers (30 s par muscle).');
       o.why = 'La séance la plus importante de la semaine : elle t\'apprend à tenir longtemps.' + (s.fin ? ' La fin rapide t\'habitue à garder l\'allure en étant fatigué.' : '');
       o.tips.push('Mange un repas avec des glucides 2 à 3 h avant.');
     } else if (s.t === 'int') {
       var rep = s.d / 1000 * p.int, km = WU + CD + s.n * s.d / 1000 + s.n * s.rec / 60 * 0.15;
       o.title = s.n + ' × ' + (s.d >= 1000 ? nf(s.d / 1000, 1) + ' km' : s.d + ' m') + ' rapides'; o.km = Math.round(km); o.sec = 25 * 60 + s.n * (rep + s.rec);
       wu();
-      o.steps.push(s.n + ' fois ' + (s.d >= 1000 ? nf(s.d / 1000, 1) + ' km' : s.d + ' m') + ' à ' + pr(p.int) + ', soit environ <b>' + mmss(rep) + '</b> par répétition.');
-      o.steps.push('Entre chaque : ' + mmss(s.rec).replace(':00', ' min') + ' de trot très lent (ou de marche).');
+      var dl = s.d >= 1000 ? nf(s.d / 1000, 1) + ' km' : s.d + ' m', rl = s.rec % 60 ? s.rec + ' s' : (s.rec / 60) + ' min';
+      o.steps.push('<b>Partie principale : ' + s.n + ' répétitions.</b> Une répétition = <b>' + dl + ' rapide</b> à ' + pr(p.int) + ' (environ <b>' + mmss(rep) + '</b>), puis <b>' + rl + ' de récupération</b>.');
+      o.steps.push('<b>Récupération : ' + rl + ' de trot très lent ou de marche</b>, sans t\'arrêter sur place. Chrono en main : dès que les ' + rl + ' sont passées, repars pour la suivante.');
+      o.steps.push('Après la ' + s.n + 'e répétition, pas de récupération : enchaîne directement le retour au calme.');
       cd();
       o.why = 'Le fractionné augmente ta vitesse maximale : ton allure 10 km deviendra plus facile.';
       o.tips.push('Les dernières répétitions doivent être aussi rapides que les premières. Si tu ralentis beaucoup, tu es parti trop vite.');
@@ -255,8 +264,8 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
       var tot = s.t === 'seuil' ? s.n * s.min : s.min;
       o.title = s.t === 'seuil' ? s.n + ' × ' + s.min + ' min au seuil' : s.min + ' min au seuil sans pause'; o.km = Math.round(WU + CD + tot * 60 / p.seuil + (s.rec ? s.n * 0.3 : 0)); o.sec = 25 * 60 + tot * 60 + (s.n ? (s.n - 1) * s.rec : 0);
       wu();
-      o.steps.push((s.t === 'seuil' ? s.n + ' fois ' + s.min + ' min' : s.min + ' min sans t\'arrêter') + ' à ' + pr(p.seuil) + '. Effort « dur mais contrôlé » : tu peux dire 3 ou 4 mots, pas plus.');
-      if (s.t === 'seuil') o.steps.push('Entre chaque : ' + (s.rec / 60) + ' min de trot lent.');
+      o.steps.push('<b>Partie principale : ' + (s.t === 'seuil' ? s.n + ' blocs de ' + s.min + ' min' : s.min + ' min sans t\'arrêter') + '</b> à ' + pr(p.seuil) + '. Effort « dur mais contrôlé » : tu peux dire 3 ou 4 mots, pas plus.');
+      if (s.t === 'seuil') { o.steps.push('<b>Entre chaque bloc : ' + (s.rec / 60) + ' min de trot lent</b> (pas de marche, pas d\'arrêt). Puis repars pour le bloc suivant.'); o.steps.push('Après le ' + s.n + 'e bloc, enchaîne directement le retour au calme.'); }
       cd();
       o.why = 'Le seuil repousse le moment où tu « exploses » : c\'est ce qui te fait tenir l\'allure sur 10 km.';
       o.tips.push('Le vendredi, cours avant la muscu des jambes, jamais après.');
@@ -265,7 +274,7 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
       o.title = s.n + ' × ' + s.km + ' km à allure 10 km'; o.km = Math.round(WU + CD + s.n * s.km + s.n * 0.3); o.sec = 25 * 60 + s.n * (s.km * pa + s.rec);
       wu();
       o.steps.push(s.n + ' fois ' + s.km + ' km à ' + pr(pa) + (s.adj ? ' (un peu plus vite que l\'allure de course)' : ' : exactement l\'allure du jour J') + ', soit <b>' + mmss(s.km * pa) + '</b> par bloc.');
-      o.steps.push('Entre chaque : ' + (s.rec / 60) + ' min de trot lent.');
+      o.steps.push('<b>Entre chaque bloc : ' + (s.rec / 60) + ' min de trot lent</b> (pas d\'arrêt). Après le ' + s.n + 'e bloc, enchaîne le retour au calme.');
       cd();
       o.why = 'Tu graves l\'allure de course dans tes jambes. Le jour J, elle te paraîtra naturelle.';
       o.tips.push('Regarde ta montre souvent : ni plus vite, ni plus lent. La régularité compte plus que la vitesse.');
