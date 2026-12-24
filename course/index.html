@@ -71,6 +71,7 @@ h2 { font: 700 21px/1.1 var(--display); text-transform: uppercase; letter-spacin
 .bil { margin: 6px 0 0; font-size: 13.5px; line-height: 1.35; padding: 6px 10px; border-radius: 8px; background: var(--surface2); border-left: 3px solid var(--muted); }
 .bil.ok { border-color: var(--ok); } .bil.ahead { border-color: var(--ok); } .bil.fast, .bil.warn { border-color: var(--warn); } .bil.slow { border-color: var(--muted); } .bil.bad { border-color: var(--bad); }
 #forme h2 { margin-bottom: 4px; } #forme .bil { font-size: 14.5px; }
+.muted { color: var(--muted); }
 .bh { font: 700 16px/1 var(--display); text-transform: uppercase; letter-spacing: .03em; margin: 16px 0 0; }
 .rpe { display: flex; gap: 6px; margin-top: 10px; }
 .rpe button { flex: 1; min-height: 44px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 15px var(--body); cursor: pointer; }
@@ -100,7 +101,7 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
 <body>
 <main>
   <h1>Prépa 10 km</h1>
-  <p class="sub">adidas 10K Paris · dimanche 23 mai 2027 · objectif sous 55 min</p>
+  <p class="sub">adidas 10K Paris · dimanche 23 mai 2027 · objectif sous 50 min (allure en 4:xx /km)</p>
 
   <section class="card" id="top"></section>
   <section class="card" id="forme"></section>
@@ -420,6 +421,17 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
     $('#days').innerHTML = h; FLASH = '';
   }
 
+  /* Points de contrôle de l'objectif sous 50 min */
+  var CHECKS = [{ w: 8, km: 5, max: 27 * 60, lab: 'Test 5 km de février' }, { w: 14, km: 5, max: 25 * 60, lab: 'Test 5 km de mars' }, { w: 19, km: 10, max: 51 * 60 + 30, lab: 'Test 10 km d\'avril' }];
+  function checksHtml() {
+    var miss = false, rows = CHECKS.map(function (c) {
+      var a = iso(dayDate(c.w, 'lun')), b = iso(dayDate(c.w + 1, 'lun')), t = ST.tests.filter(function (x) { return +x.type === c.km && x.d >= a && x.d < b; }).pop();
+      var st = !t ? '<span class="muted">à venir</span>' : t.sec <= c.max ? '✅ ' + mmss(t.sec) : '❌ ' + mmss(t.sec);
+      if (t && t.sec > c.max) miss = true;
+      return '<tr><td>' + c.lab + ' <span class="muted">(' + fdate(dayDate(c.w, 'lun')) + ')</span></td><td class="r">' + (c.km === 10 ? hms(c.max) : mmss(c.max)) + ' max</td><td class="r">' + st + '</td></tr>';
+    }).join('');
+    return '<h3 class="bh">Points de contrôle (sous 50 min)</h3><table>' + rows + '</table>' + (miss ? '<p class="bil warn">Un point de contrôle est raté : vise plutôt sous 55 min (sas des 54 min). Ce n\'est pas un échec, c\'est le plan B.</p>' : '');
+  }
   function nextTest() { var n = slots().filter(function (x) { return /test/.test(x.s.t) && !x.st.c && x.date >= TODAY; })[0]; return n ? 'Prochain test : ' + DLAB[n.d].toLowerCase() + ' ' + fdate(n.date).replace(/\.$/, '') + '.' : ''; }
   function renderPaces() {
     var p = P(), t = p5(), last = ST.tests[ST.tests.length - 1];
@@ -429,7 +441,8 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
       '<tr><td>Seuil</td><td class="r">' + pr(p.seuil) + '</td></tr>' +
       '<tr><td>Fractionné</td><td class="r">' + pr(p.int) + '</td></tr>' +
       '<tr><td><b>Allure 10 km</b></td><td class="r">' + pr(p.as10) + '</td></tr></table>';
-    h += '<p class="note" style="margin-top:10px">Temps prévu sur 10 km aujourd\'hui : <b>' + hms(10 * p.as10) + '</b> · Objectif : <b>sous 55:00</b> (5:30 /km).</p>';
+    h += '<p class="note" style="margin-top:10px">Temps prévu sur 10 km aujourd\'hui : <b>' + hms(10 * p.as10) + '</b> · Objectif : <b>sous 50:00</b> (moins de 5:00 /km) · Plan B : sous 55:00.</p>';
+    h += checksHtml();
     h += '<div class="row2"><label>Ta FC max (bpm)<input type="text" inputmode="numeric" id="hrmax" value="' + esc(ST.hrmax || '') + '" placeholder="ex. 200"></label></div>' +
       '<p class="note">' + (ST.hrmax ? 'Zones : ' + [1, 2, 3, 4, 5].map(function (z) { return 'Z' + z + ' ' + (z === 1 ? '<' + (Math.round(ZB[1] * ST.hrmax) + 1) : Math.round(ZB[z - 1] * ST.hrmax) + 1 + (z === 5 ? '+' : '–' + Math.round(ZB[z] * ST.hrmax))); }).join(' · ') + ' bpm.' : 'Entre ta FC max pour voir tes zones en battements par minute dans chaque séance. Sans valeur mesurée, prends 220 moins ton âge.') + '</p>';
     h += '<details><summary>Ajouter un test à la main</summary><div class="row2"><label>Distance<input type="text" id="mt-km" value="5" inputmode="numeric"></label><label>Temps (mm:ss)<input type="text" inputmode="numeric" id="mt-time" placeholder="33:48" data-time="1" autocomplete="off"></label><button class="btn cta" type="button" id="mt-ok">Ajouter</button></div></details>';
