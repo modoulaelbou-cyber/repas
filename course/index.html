@@ -66,6 +66,12 @@ h2 { font: 700 21px/1.1 var(--display); text-transform: uppercase; letter-spacin
 .det ol { margin: 0 0 10px; padding-left: 20px; }
 .det li { margin: 0 0 6px; }
 .det .why { font-size: 14px; color: var(--muted); margin: 8px 0; }
+.ww { margin: 6px 0 2px; }
+.ww summary { display: inline-block; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent); padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; list-style: none; min-height: 28px; }
+.ww summary::-webkit-details-marker { display: none; }
+.ww[open] summary { background: var(--surface2); }
+.ww p { font-size: 14px; line-height: 1.45; color: var(--ink); background: var(--surface2); border-radius: 8px; padding: 10px 12px; margin: 6px 0 0; }
+details.why { margin: 10px 0; }
 .det .pace { color: var(--accent); font-weight: 600; white-space: nowrap; }
 .det .tips { font-size: 14px; margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
 .bil { margin: 6px 0 0; font-size: 13.5px; line-height: 1.35; padding: 6px 10px; border-radius: 8px; background: var(--surface2); border-left: 3px solid var(--muted); }
@@ -226,27 +232,44 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
 
   /* ---------- Description de chaque séance ---------- */
   var WU = 2.2, CD = 1.5; /* km d'échauffement (15 min) et de retour au calme (10 min), environ */
-  function info(s) {
+  function info(s, w, d) {
     var p = P(), fm = (p.foot[0] + p.foot[1]) / 2, o = { steps: [], tips: [] };
+    function S(t, why) { o.steps.push({ t: t, w: why }); }
+    var WLD = 'Pourquoi 20 s (environ 80 à 100 m) et pas 200 m : sur 10 à 20 s, ton corps utilise une énergie « explosive » qui ne produit presque pas de fatigue. Tu vas vite <b>sans te fatiguer</b>, donc tu travailles ta foulée (appuis rapides, bras, posture) et tu rappelles la vitesse à tes jambes. Sur 200 m (environ 45 s à cette vitesse), tu passerais dans un vrai effort de fractionné : souffle court, jambes lourdes, et ce n\'est plus le but. Accélération progressive plutôt qu\'un départ en sprint : moins de risque pour l\'arrière des cuisses. Retour en marchant : chaque ligne droite doit être faite reposée pour rester rapide et propre.';
+    /* Pourquoi cette distance cette semaine */
+    function dist() {
+      if (w == null || !d) return '';
+      var cur = weekKm(w), prev = w > 0 ? weekKm(w - 1) : 0, ps = w > 0 ? SS(w - 1, d) : null, txt = '';
+      if (prev && cur < prev * 0.9) txt = '<b>Semaine de récupération</b> : le volume baisse d\'environ un quart. Ton corps assimile les semaines précédentes, c\'est pendant le repos qu\'il progresse. Sans ces semaines, la fatigue s\'accumule et c\'est la blessure ou la stagnation.';
+      else if (ps && ps.km && s.km > ps.km) txt = '<b>' + (s.km - ps.km) + ' km de plus que la semaine dernière</b> : on augmente petit à petit, environ 10 % par semaine au maximum. Ton cœur s\'adapte vite, mais tes tendons et tes os beaucoup plus lentement : monter trop vite, c\'est la cause n°1 des blessures en course.';
+      else if (ps && ps.km && s.km === ps.km) txt = '<b>Même distance que la semaine dernière</b> : on consolide avant d\'augmenter.';
+      else txt = 'Distance choisie pour ta semaine actuelle : assez pour progresser, sans te fatiguer pour les séances dures.';
+      return txt + (PLAN[w] ? ' <i>(' + PHASE[PLAN[w].ph] + ')</i>' : '');
+    }
     function ld(n) { var N = n; return '<b>Lignes droites</b> : ' + N + ' fois 20 s (environ 80 à 100 m). Pars doucement et accélère progressivement jusqu\'à une allure rapide mais relâchée, sans sprinter à fond. <b>Entre chaque : reviens au point de départ en marchant</b> (environ 40 s), puis repars.'; }
     function wu() {
-      o.steps.push('<b>Échauffement : 15 min de footing lent</b> à ' + prr(p.foot) + ' (zone 2 : tu peux parler).');
-      o.steps.push(ld(4) + ' Elles réveillent tes jambes pour la vitesse.');
-      o.steps.push('<b>Marche 2 min</b> pour souffler, puis lance la partie principale.');
+      S('<b>Échauffement : 15 min de footing lent</b> à ' + prr(p.foot) + ' (zone 2 : tu peux parler).', 'Un muscle chaud est plus souple, plus rapide et se blesse beaucoup moins. 15 min, c\'est le temps qu\'il faut pour que ton cœur, ta respiration et tes muscles passent progressivement du repos à l\'effort. Partir directement vite, c\'est se fatiguer pour rien et risquer la déchirure.');
+      S(ld(4) + ' Elles réveillent tes jambes pour la vitesse.', 'Après 15 min lentes, tes jambes sont chaudes mais encore « en mode lent ». 4 lignes droites leur rappellent la vitesse avant la partie rapide. ' + WLD);
+      S('<b>Marche 2 min</b> pour souffler, puis lance la partie principale.', 'Assez pour que ton souffle redescende et que tu démarres la partie principale frais. Pas plus de 2 à 3 min : au-delà, tes muscles commencent à refroidir.');
     }
-    function cd() { o.steps.push('<b>Retour au calme : 10 min de footing très lent</b> (encore plus lent que l\'échauffement), puis 5 min de marche.'); o.steps.push('<b>Étirements légers</b> : mollets, avant et arrière des cuisses, fessiers, 30 s chacun, sans forcer.'); }
+    function cd() {
+      S('<b>Retour au calme : 10 min de footing très lent</b> (encore plus lent que l\'échauffement), puis 5 min de marche.', 'S\'arrêter net après un effort intense peut donner des vertiges : le cœur doit redescendre progressivement. Courir très lentement relance aussi la circulation, ce qui aide tes jambes à récupérer pour les jours suivants. Et ce sont des kilomètres faciles en plus pour ton endurance.');
+      S('<b>Étirements légers</b> : mollets, avant et arrière des cuisses, fessiers, 30 s chacun, sans forcer.', 'Légers seulement : après l\'effort, tes fibres sont fatiguées et un étirement forcé les abîme. Le but est de te détendre et de garder ta souplesse, pas de gagner en amplitude.');
+    }
     if (s.t === 'foot') {
       o.title = 'Footing ' + s.km + ' km' + (s.x ? ' + ' + s.x + ' lignes droites' : ''); o.km = s.km; o.sec = s.km * fm;
-      o.steps.push('<b>' + s.km + ' km sans t\'arrêter</b> à ' + prr(p.foot) + '. Tu dois pouvoir parler en phrases complètes. Pas d\'échauffement à part : les 5 premières minutes, pars encore plus lentement.');
-      if (s.x) o.steps.push('À la fin, ' + ld(s.x).charAt(0).toLowerCase() + ld(s.x).slice(1));
-      o.steps.push('<b>Marche 5 min</b> pour finir, puis étirements légers (30 s par muscle).');
+      S('<b>' + s.km + ' km sans t\'arrêter</b> à ' + prr(p.foot) + '. Tu dois pouvoir parler en phrases complètes. Pas d\'échauffement à part : les 5 premières minutes, pars encore plus lentement.',
+        '<b>Pourquoi la zone 2 :</b> à cette intensité, ton corps utilise surtout l\'oxygène et les graisses. C\'est là que se construisent les vraies adaptations d\'endurance : ton cœur envoie plus de sang à chaque battement, tes muscles fabriquent plus de « centrales énergétiques » (mitochondries) et de petits vaisseaux. Comme c\'est peu fatigant, tu peux en faire beaucoup et rester frais pour le fractionné et le seuil. Plus vite (zone 3), tu te fatigues davantage sans gagner plus d\'endurance : c\'est l\'erreur n°1 des débutants. Les coureurs de haut niveau font environ 80 % de leurs kilomètres à cette allure.<br><br><b>Pourquoi ' + s.km + ' km :</b> ' + dist() + '<br><br><b>Pas d\'échauffement à part</b> : le début très lent en fait office.');
+      if (s.x) S('À la fin, ' + ld(s.x).charAt(0).toLowerCase() + ld(s.x).slice(1), '<b>Pourquoi à la fin :</b> tes jambes sont chaudes, c\'est le moment idéal pour un peu de vitesse sans risque. Les footings lents seuls rendent la foulée « paresseuse » : les lignes droites gardent ta foulée dynamique et préparent les séances rapides des semaines suivantes. <b>Pourquoi ' + s.x + '</b> : assez pour travailler la technique, pas assez pour te fatiguer.<br><br>' + WLD);
+      S('<b>Marche 5 min</b> pour finir, puis étirements légers (30 s par muscle).', 'Le cœur redescend progressivement et tu te détends. Étirements légers seulement : après l\'effort, un étirement forcé abîme des fibres déjà fatiguées.');
       o.why = 'Construire ton endurance et récupérer. Lent = efficace : c\'est là que ton cœur et tes jambes progressent sans te casser.';
       o.tips.push('Trop lent ? C\'est normal. Si tu dépasses le haut de la fourchette, ralentis.');
     } else if (s.t === 'long') {
       o.title = 'Sortie longue ' + s.km + ' km' + (s.fin ? ' (fin à allure 10 km)' : ''); o.km = s.km; o.sec = (s.km - s.fin) * fm + s.fin * p.as10;
-      o.steps.push('<b>' + (s.km - s.fin) + ' km sans t\'arrêter</b> à ' + prr(p.foot) + ', réguliers du début à la fin. Les 10 premières minutes, pars au bas de la fourchette.');
-      if (s.fin) o.steps.push('<b>Puis les ' + s.fin + ' derniers km à ton allure 10 km</b> : ' + pr(p.as10) + ', sans pause entre les deux parties.');
-      o.steps.push('<b>Marche 5 min</b> pour finir, puis étirements légers (30 s par muscle).');
+      S('<b>' + (s.km - s.fin) + ' km sans t\'arrêter</b> à ' + prr(p.foot) + ', réguliers du début à la fin. Les 10 premières minutes, pars au bas de la fourchette.',
+        '<b>Pourquoi une sortie longue :</b> c\'est la séance qui développe le plus ton endurance. Au-delà de 50 à 60 min d\'effort, ton corps apprend à économiser ses réserves de sucre et à mieux utiliser les graisses, et tes jambes (muscles, tendons) s\'habituent à durer. Le jour J, 10 km ne te paraîtront plus longs.<br><br><b>Pourquoi lent :</b> pour la même raison que le footing (zone 2) : tu dois pouvoir tenir longtemps sans t\'épuiser. Le début au bas de la fourchette t\'évite de partir trop vite et de souffrir à la fin.<br><br><b>Pourquoi ' + s.km + ' km :</b> ' + dist() + '<br><br><b>Pourquoi le lundi :</b> tes jambes sont reposées après le week-end, et la sortie la plus longue mérite d\'être faite frais.');
+      if (s.fin) S('<b>Puis les ' + s.fin + ' derniers km à ton allure 10 km</b> : ' + pr(p.as10) + ', sans pause entre les deux parties.', 'Courir à l\'allure de course quand tu es déjà fatigué reproduit la fin du 10 km, là où tout se joue. Ton corps apprend à tenir l\'allure malgré la fatigue, et ta tête aussi.');
+      S('<b>Marche 5 min</b> pour finir, puis étirements légers (30 s par muscle).', 'Le cœur redescend progressivement. Après une sortie longue, mange des glucides et des protéines dans l\'heure qui suit pour bien récupérer.');
       o.why = 'La séance la plus importante de la semaine : elle t\'apprend à tenir longtemps.' + (s.fin ? ' La fin rapide t\'habitue à garder l\'allure en étant fatigué.' : '');
       o.tips.push('Mange un repas avec des glucides 2 à 3 h avant.');
     } else if (s.t === 'int') {
@@ -254,9 +277,11 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
       o.title = s.n + ' × ' + (s.d >= 1000 ? nf(s.d / 1000, 1) + ' km' : s.d + ' m') + ' rapides'; o.km = Math.round(km); o.sec = 25 * 60 + s.n * (rep + s.rec);
       wu();
       var dl = s.d >= 1000 ? nf(s.d / 1000, 1) + ' km' : s.d + ' m', rl = s.rec % 60 ? s.rec + ' s' : (s.rec / 60) + ' min';
-      o.steps.push('<b>Partie principale : ' + s.n + ' répétitions.</b> Une répétition = <b>' + dl + ' rapide</b> à ' + pr(p.int) + ' (environ <b>' + mmss(rep) + '</b>), puis <b>' + rl + ' de récupération</b>.');
-      o.steps.push('<b>Récupération : ' + rl + ' de trot très lent ou de marche</b>, sans t\'arrêter sur place. Chrono en main : dès que les ' + rl + ' sont passées, repars pour la suivante.');
-      o.steps.push('Après la ' + s.n + 'e répétition, pas de récupération : enchaîne directement le retour au calme.');
+      var dw = s.d <= 300 ? '<b>Pourquoi des répétitions courtes (' + dl + ')</b> : tu travailles la vitesse et la foulée sans accumuler trop de fatigue. C\'est idéal en début de préparation, pour habituer ton corps à aller vite avant de lui demander de tenir longtemps.' : s.d <= 500 ? '<b>Pourquoi ' + dl + '</b> : c\'est le bon compromis. Assez long pour que ton cœur monte très haut, assez court pour garder une vitesse élevée sur toutes les répétitions.' : '<b>Pourquoi des répétitions longues (' + dl + ')</b> : plus proches de l\'effort du 10 km, elles t\'apprennent à tenir une allure rapide plus longtemps, malgré la fatigue qui monte.';
+      S('<b>Partie principale : ' + s.n + ' répétitions.</b> Une répétition = <b>' + dl + ' rapide</b> à ' + pr(p.int) + ' (environ <b>' + mmss(rep) + '</b>), puis <b>' + rl + ' de récupération</b>.',
+        '<b>Pourquoi courir plus vite que ton allure 10 km :</b> ces portions rapides poussent ton cœur et tes muscles près de leur maximum (la VO2max, la quantité d\'oxygène que tu peux utiliser). Plus ce plafond monte, plus ton allure 10 km devient facile pour toi, parce qu\'elle représente un pourcentage plus petit de ton maximum.<br><br><b>Pourquoi découper en répétitions</b> : grâce aux pauses, tu passes beaucoup plus de temps à cette vitesse que si tu courais d\'une traite. C\'est ce temps total à haute vitesse qui fait progresser.<br><br>' + dw + '<br><br><b>Pourquoi ' + s.n + ' répétitions</b> : le nombre augmente au fil des semaines pour que ton corps s\'adapte progressivement. Toutes doivent être à la même vitesse : la régularité compte plus que la vitesse.');
+      S('<b>Récupération : ' + rl + ' de trot très lent ou de marche</b>, sans t\'arrêter sur place. Chrono en main : dès que les ' + rl + ' sont passées, repars pour la suivante.', '<b>Pourquoi ' + rl + '</b> : assez longue pour que la répétition suivante soit faite à la bonne vitesse, assez courte pour que ton cœur reste haut. C\'est cet équilibre qui rend la séance efficace : plus de repos, la séance devient trop facile ; moins, tu ralentis et tu ne travailles plus la vitesse.<br><br><b>Pourquoi bouger plutôt que s\'arrêter</b> : ça aide tes muscles à évacuer la fatigue et garde ton corps chaud pour la suivante.');
+      S('Après la ' + s.n + 'e répétition, pas de récupération : enchaîne directement le retour au calme.', 'La récupération ne sert qu\'à préparer la répétition suivante. Après la dernière, le retour au calme prend le relais.');
       cd();
       o.why = 'Le fractionné augmente ta vitesse maximale : ton allure 10 km deviendra plus facile.';
       o.tips.push('Les dernières répétitions doivent être aussi rapides que les premières. Si tu ralentis beaucoup, tu es parti trop vite.');
@@ -265,8 +290,9 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
       var tot = s.t === 'seuil' ? s.n * s.min : s.min;
       o.title = s.t === 'seuil' ? s.n + ' × ' + s.min + ' min au seuil' : s.min + ' min au seuil sans pause'; o.km = Math.round(WU + CD + tot * 60 / p.seuil + (s.rec ? s.n * 0.3 : 0)); o.sec = 25 * 60 + tot * 60 + (s.n ? (s.n - 1) * s.rec : 0);
       wu();
-      o.steps.push('<b>Partie principale : ' + (s.t === 'seuil' ? s.n + ' blocs de ' + s.min + ' min' : s.min + ' min sans t\'arrêter') + '</b> à ' + pr(p.seuil) + '. Effort « dur mais contrôlé » : tu peux dire 3 ou 4 mots, pas plus.');
-      if (s.t === 'seuil') { o.steps.push('<b>Entre chaque bloc : ' + (s.rec / 60) + ' min de trot lent</b> (pas de marche, pas d\'arrêt). Puis repars pour le bloc suivant.'); o.steps.push('Après le ' + s.n + 'e bloc, enchaîne directement le retour au calme.'); }
+      S('<b>Partie principale : ' + (s.t === 'seuil' ? s.n + ' blocs de ' + s.min + ' min' : s.min + ' min sans t\'arrêter') + '</b> à ' + pr(p.seuil) + '. Effort « dur mais contrôlé » : tu peux dire 3 ou 4 mots, pas plus.',
+        '<b>Pourquoi le seuil :</b> c\'est l\'allure la plus rapide que ton corps peut tenir sans que la fatigue (l\'acide lactique) s\'accumule. Au-dessus, tu exploses en quelques minutes. S\'entraîner juste à ce niveau le repousse : tu tiens plus vite, plus longtemps. Ton allure 10 km est juste au-dessus du seuil, donc chaque progrès ici se voit directement le jour J.<br><br><b>Pourquoi « dur mais contrôlé »</b> : plus vite, la séance devient un fractionné et tu ne travailles plus la bonne chose ; plus lent, c\'est un footing.' + (s.t === 'seuil' ? '<br><br><b>Pourquoi des blocs</b> : même temps de travail qu\'un effort continu, mais avec moins de fatigue. Les blocs s\'allongent au fil des semaines jusqu\'à 20 à 25 min d\'affilée.' : '<br><br><b>Pourquoi d\'une traite</b> : après plusieurs semaines de blocs, tu es prêt à tenir cet effort longtemps, comme en course.'));
+      if (s.t === 'seuil') { S('<b>Entre chaque bloc : ' + (s.rec / 60) + ' min de trot lent</b> (pas de marche, pas d\'arrêt). Puis repars pour le bloc suivant.', 'Une récupération courte et en trottant garde ton cœur assez haut pour que les blocs s\'additionnent, comme un seul long effort découpé.'); S('Après le ' + s.n + 'e bloc, enchaîne directement le retour au calme.', 'La récupération ne sert qu\'à préparer le bloc suivant.'); }
       cd();
       o.why = 'Le seuil repousse le moment où tu « exploses » : c\'est ce qui te fait tenir l\'allure sur 10 km.';
       o.tips.push('Le vendredi, cours avant la muscu des jambes, jamais après.');
@@ -274,8 +300,8 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
       var pa = p.as10 + (s.adj || 0);
       o.title = s.n + ' × ' + s.km + ' km à allure 10 km'; o.km = Math.round(WU + CD + s.n * s.km + s.n * 0.3); o.sec = 25 * 60 + s.n * (s.km * pa + s.rec);
       wu();
-      o.steps.push(s.n + ' fois ' + s.km + ' km à ' + pr(pa) + (s.adj ? ' (un peu plus vite que l\'allure de course)' : ' : exactement l\'allure du jour J') + ', soit <b>' + mmss(s.km * pa) + '</b> par bloc.');
-      o.steps.push('<b>Entre chaque bloc : ' + (s.rec / 60) + ' min de trot lent</b> (pas d\'arrêt). Après le ' + s.n + 'e bloc, enchaîne le retour au calme.');
+      S(s.n + ' fois ' + s.km + ' km à ' + pr(pa) + (s.adj ? ' (un peu plus vite que l\'allure de course)' : ' : exactement l\'allure du jour J') + ', soit <b>' + mmss(s.km * pa) + '</b> par bloc.', '<b>Pourquoi l\'allure exacte du jour J :</b> à force de la courir, ton corps devient plus économique à cette vitesse précise, et ta tête apprend à la reconnaître sans regarder la montre. Le jour J, tu ne partiras ni trop vite ni trop lentement.' + (s.adj ? ' <b>Un peu plus vite</b> : pour qu\'en course, ton allure te paraisse confortable.' : '') + '<br><br><b>Pourquoi des blocs de ' + s.km + ' km</b> : assez longs pour installer le rythme, et le total se rapproche des 10 km au fil des semaines.');
+      S('<b>Entre chaque bloc : ' + (s.rec / 60) + ' min de trot lent</b> (pas d\'arrêt). Après le ' + s.n + 'e bloc, enchaîne le retour au calme.', 'Courte et active : ton cœur reste assez haut pour que les blocs s\'enchaînent comme une portion de course.');
       cd();
       o.why = 'Tu graves l\'allure de course dans tes jambes. Le jour J, elle te paraîtra naturelle.';
       o.tips.push('Regarde ta montre souvent : ni plus vite, ni plus lent. La régularité compte plus que la vitesse.');
@@ -284,17 +310,17 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
       o.title = 'TEST ' + k + ' km à fond'; o.km = k + WU + CD; o.sec = 25 * 60 + k * (k === 5 ? p.b : p.as10); o.test = k;
       wu();
       var pe = p5().est;
-      o.steps.push(k + ' km le plus vite possible, mais réguliers. ' + (pe === true ? 'Pas encore de repère fiable : pars à une allure « dure mais tenable », où tu peux encore dire 2 ou 3 mots, puis accélère sur le dernier km.' : 'Pars vers ' + pr(k === 5 ? p.b + 5 : p.as10) + (pe ? ' (estimation : si c\'est facile, accélère dès le 2e km)' : '') + ' et accélère sur le dernier km.'));
+      S(k + ' km le plus vite possible, mais réguliers. ' + (pe === true ? 'Pas encore de repère fiable : pars à une allure « dure mais tenable », où tu peux encore dire 2 ou 3 mots, puis accélère sur le dernier km.' : 'Pars vers ' + pr(k === 5 ? p.b + 5 : p.as10) + (pe ? ' (estimation : si c\'est facile, accélère dès le 2e km)' : '') + ' et accélère sur le dernier km.'), '<b>Pourquoi un test :</b> un effort à fond est la mesure la plus fiable de ton niveau réel. Toutes tes allures (footing, seuil, fractionné, allure 10 km) en sont calculées : sans test récent, tu t\'entraînerais trop lentement ou trop vite.<br><br><b>Pourquoi régulier</b> : partir trop vite te fait exploser et fausse le résultat. Un chrono régulier reflète ton vrai niveau.<br><br><b>Pourquoi maintenant</b> : les tests tombent toutes les 6 à 7 semaines, le temps qu\'il faut pour que tes progrès soient mesurables.');
       cd();
       o.why = 'Ce test recalcule toutes tes allures pour les semaines suivantes. Entre ton temps ci-dessous.';
       o.tips.push('Sur un parcours plat que tu connais. Pas de séance dure la veille.');
     } else if (s.t === 'race') {
       o.title = 'adidas 10K Paris'; o.km = 10; o.sec = 10 * p.as10; o.test = 10;
-      o.steps.push('Matin : mange 3 h avant (pain, miel, banane). Une demi-dose de maltodextrine 30 min avant le départ.');
-      o.steps.push('Échauffement : 10 min de footing et 3 accélérations, 20 min avant ton départ.');
-      o.steps.push('Km 1 à 3 : pas plus vite que ' + pr(p.as10 + 5) + '. Reste derrière le meneur d\'allure.');
-      o.steps.push('Km 4 à 8 : ' + pr(p.as10) + ', régulier.');
-      o.steps.push('Km 9 et 10 : tout ce qu\'il te reste.');
+      S('Matin : mange 3 h avant (pain, miel, banane). Une demi-dose de maltodextrine 30 min avant le départ.', '3 h, c\'est le temps de digérer : tu cours le ventre léger mais avec des réserves pleines. Des aliments simples et connus, pauvres en fibres, pour éviter les problèmes de ventre. La maltodextrine remplit tes réserves juste avant l\'effort.');
+      S('Échauffement : 10 min de footing et 3 accélérations, 20 min avant ton départ.', 'Plus court qu\'à l\'entraînement pour ne pas te fatiguer, mais suffisant pour que ton cœur et tes jambes soient prêts dès le premier kilomètre.');
+      S('Km 1 à 3 : pas plus vite que ' + pr(p.as10 + 5) + '. Reste derrière le meneur d\'allure.', 'Avec l\'adrénaline et la foule, tout le monde part trop vite. Chaque seconde gagnée trop tôt se paie au triple à la fin : tu exploses vers le km 6 ou 7. Partir légèrement en dessous de ton allure est la stratégie la plus rapide.');
+      S('Km 4 à 8 : ' + pr(p.as10) + ', régulier.', 'Ton allure travaillée pendant des mois. La régularité est ce qui use le moins d\'énergie.');
+      S('Km 9 et 10 : tout ce qu\'il te reste.', 'À 2 km de l\'arrivée, tu peux te permettre de vider tes réserves sans risquer d\'exploser avant la ligne.');
       o.why = 'Temps visé avec tes allures actuelles : <b>' + hms(10 * p.as10) + '</b>.';
       o.tips.push('Rien de nouveau le jour J : ni chaussures, ni nourriture, ni boisson.');
     }
@@ -317,6 +343,15 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
     if (s.t === 'as10') return zr(4, 4) + ' en fin de bloc. Entre les blocs : ' + zr(1, 2) + '.';
     if (s.t === 'test5' || s.t === 'test10') return zr(4, 5) + '. Note la FC la plus haute vue au sprint final : si elle dépasse ta FC max, mets-la à jour.';
     if (s.t === 'race') return 'Km 1 à 3 : ' + zr(3, 4) + ' · km 4 à 8 : ' + zr(4, 4) + ' · fin : ' + zr(5, 5) + '. Regarde surtout l\'allure.';
+    return '';
+  }
+
+  function heartWhy(s) {
+    if (s.t === 'foot' || s.t === 'long') return 'La zone 2 est l\'intensité où tu construis ton endurance sans te fatiguer. Le cœur est plus fiable que l\'allure : le vent, la fatigue, la chaleur ou une côte changent ta vitesse, mais ton cœur dit toujours le vrai effort. Un jour fatigué, tu cours plus lentement pour la même zone, et c\'est normal.';
+    if (s.t === 'int') return 'Sur des portions courtes, ton cœur met 30 à 60 s à monter : il est en retard sur l\'effort. C\'est pour ça qu\'on suit l\'allure pendant les répétitions, et le cœur seulement pour vérifier que tu récupères bien entre deux.';
+    if (s.t === 'seuil' || s.t === 'seuilc') return 'Le seuil correspond au haut de la zone 3 et au bas de la zone 4. En zone 5, tu dépasses le seuil : la fatigue s\'accumule et la séance devient un fractionné.';
+    if (s.t === 'as10') return 'Ton allure 10 km se situe en zone 4. Le cœur y arrive en fin de bloc, après quelques minutes.';
+    if (s.t === 'test5' || s.t === 'test10') return 'Un test à fond doit t\'emmener en zone 4 puis 5. Ta FC la plus haute en fin de test est une bonne estimation de ta FC max réelle.';
     return '';
   }
 
@@ -397,7 +432,7 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
     var h = '';
     DK.forEach(function (d) {
       var s = SS(w, d); if (!s) { h += '<p class="rest">' + DLAB[d] + ' ' + fdate(dayDate(w, d)) + ' : pas de course.</p>'; return; }
-      var k = key(w, d), st = ST.done[k] || {}, o = info(s), isToday = iso(dayDate(w, d)) === iso(TODAY);
+      var k = key(w, d), st = ST.done[k] || {}, o = info(s, w, d), isToday = iso(dayDate(w, d)) === iso(TODAY);
       var tag = s.t === 'test5' || s.t === 'test10' ? 'TEST' : s.t === 'race' ? 'COURSE' : isToday ? "aujourd'hui" : (!st.c && isPast(w, d) ? 'ratée' : '');
       var wa = water(s, o, dayDate(w, d));
       h += '<article class="card day' + (st.c ? ' done' : '') + (isToday ? ' on' : '') + '" data-k="' + k + '" style="margin-bottom:0;border-bottom-left-radius:' + (OPEN[k] ? 0 : 12) + 'px;border-bottom-right-radius:' + (OPEN[k] ? 0 : 12) + 'px">' +
@@ -405,8 +440,8 @@ details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: 
         '<div class="info" data-o="' + k + '"><div class="dn">' + DLAB[d] + ' ' + fdate(dayDate(w, d)) + (tag ? '<span class="tg' + (tag === 'ratée' ? ' miss' : '') + '">' + tag + '</span>' : '') + (wa.need ? '<span class="tg wtr">' + (wa.cond ? 'eau si chaud' : 'eau') + '</span>' : '') + '</div><div class="tt">' + o.title + '</div><div class="mt">≈ ' + nf(o.km) + ' km · ≈ ' + Math.round(o.sec / 60) + ' min' + (st.c && st.time ? ' · fait en ' + esc(fmtTime(st.time)) : '') + '</div>' + (st.c ? '<div id="bl-' + k + '">' + bilanHtml(w, d) + '</div>' : '') + '</div>' +
         '<span class="arr" data-o="' + k + '">' + (OPEN[k] ? '▴' : '▾') + '</span></article>';
       if (OPEN[k]) {
-        h += '<div class="card det" style="border-top-left-radius:0;border-top-right-radius:0">' + '<ol>' + o.steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>' +
-          '<p class="why"><b>Pourquoi :</b> ' + o.why + '</p><p class="why"><b>Cœur :</b> ' + heart(s) + '</p><p class="why"><b>Eau :</b> ' + wa.txt + '</p>' + (o.tips.length ? '<ul class="tips">' + o.tips.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '') +
+        h += '<div class="card det" style="border-top-left-radius:0;border-top-right-radius:0">' + '<ol>' + o.steps.map(function (x) { return typeof x === 'string' ? '<li>' + x + '</li>' : '<li>' + x.t + (x.w ? '<details class="ww"><summary>Pourquoi ?</summary><p>' + x.w + '</p></details>' : '') + '</li>'; }).join('') + '</ol>' +
+          '<details class="ww why"><summary>' + (s.t === 'race' ? 'Ton objectif' : 'Pourquoi cette séance ?') + '</summary><p>' + o.why + '</p></details><p class="why"><b>Cœur :</b> ' + heart(s) + '</p>' + (heartWhy(s) ? '<details class="ww"><summary>Pourquoi cette zone ?</summary><p>' + heartWhy(s) + '</p></details>' : '') + '<p class="why"><p class="why"><b>Eau :</b> ' + wa.txt + '</p>' + (o.tips.length ? '<ul class="tips">' + o.tips.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '') +
           (o.test ? '<div class="row2"><label>Ton temps (mm:ss)<input type="text" inputmode="numeric" placeholder="' + (o.test === 5 ? '31:30' : '1:02:00') + '" data-tt="' + k + '" data-km="' + o.test + '" value="' + esc(fmtTime(st.res)) + '" data-time="1" autocomplete="off"></label><label>Distance (km)<input type="text" inputmode="decimal" data-td="' + k + '" value="' + esc(st.tdist || '') + '" placeholder="' + o.test + '"></label><button type="button" class="btn cta" data-ts="' + k + '">Enregistrer</button></div>' : '') +
           '<h3 class="bh">Ton bilan</h3>' +
           '<div class="row2"><label>Temps<input type="text" inputmode="numeric" data-f="time" data-k="' + k + '" value="' + esc(fmtTime(st.time)) + '" placeholder="45:00" data-time="1" autocomplete="off"></label><label>Km<input type="text" inputmode="decimal" data-f="km" data-k="' + k + '" value="' + esc(st.km || '') + '" placeholder="' + nf(o.km) + '"></label><label>FC moy.<input type="text" inputmode="numeric" data-f="hr" data-k="' + k + '" value="' + esc(st.hr || '') + '" placeholder="bpm"></label></div>' +
