@@ -157,6 +157,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
 .prev { margin: 8px 0 0; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .prev b { color: var(--ink); font-weight: 600; }
 .note { margin: 8px 0 0; font-size: 14px; padding: 6px 10px; border-radius: 6px; background: var(--surface2); }
+.bartot { font-size: 14px; margin: 8px 0 0; } .bartot .barw { width: 48px; font: inherit; text-align: center; padding: 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); } .muted { color: var(--muted); }
 .warm { margin: 10px 0 0; font-size: 14px; padding-left: 10px; border-left: 3px solid var(--accent); }
 /* Modifier un exercice */
 .edit { margin-top: 12px; padding: 12px; border-radius: 8px; background: var(--surface2); display: grid; gap: 10px; }
@@ -233,7 +234,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
     crunch: { name: 'Crunch à la poulie à genoux', load: null, step: 2.5, unit: 'kg' },
     reardelt: { name: 'Oiseau haltères', load: 5, step: 1, unit: 'kg / haltère' },
     goblet: { name: 'Goblet squat', load: null, step: 2, unit: 'kg' },
-    squatb: { name: 'Squat barre (sur le dos)', load: null, step: 2.5, unit: 'kg (barre comprise)', alt: 'goblet' },
+    squatb: { name: 'Squat barre (sur le dos)', load: null, step: 2.5, unit: 'kg de disques', alt: 'goblet', bar: true },
     legcurl: { name: 'Leg curl allongé', load: 23, step: 2.5, unit: 'kg' },
     revcrunch: { name: 'Reverse crunch', load: null, step: 0, unit: '' },
     pullup: { name: 'Tractions (max)', load: null, step: 0, unit: '', bw: true },
@@ -408,6 +409,14 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
   }
   function norm(S) { S.loads = S.loads || {}; S.done = S.done || {}; S.hist = S.hist || {}; S.skip = S.skip || {}; S.prev = S.prev || {}; S.mods = S.mods || {}; S.notes = S.notes || {}; S.weeks = S.weeks || []; S.opt = S.opt || { sound: true, wake: true }; S.alt = S.alt || {}; return S; }
   norm(S);
+  /* Barre : poids réglable (22 kg par défaut). La charge notée = disques seuls, la barre est ajoutée automatiquement. */
+  if (S.opt.bar == null) S.opt.bar = 22;
+  if (!S.sqm) { /* avant : charge notée barre comprise (barre de 20 kg) → on retire la barre */
+    if (S.loads.squatb != null) S.loads.squatb = Math.max(0, S.loads.squatb - 20);
+    (S.hist.squatb || []).forEach(function (y) { y.v = Math.max(0, y.v - 20); });
+    if (S.next && S.next.squatb) S.next.squatb.v = Math.max(0, S.next.squatb.v - 20);
+    S.sqm = 1;
+  }
   function fmtRest(sec) { return sec < 90 ? sec + ' s' : sec % 60 ? Math.floor(sec / 60) + ' min ' + (sec % 60) : (sec / 60) + ' min'; }
   /* Exercices du jour, avec compensation si une séance optionnelle est sautée */
   function itemsFor(p) {
@@ -501,6 +510,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
       if (e.step) {
         h += '<div class="load"><button type="button" class="step" data-l="-" aria-label="Baisser la charge">−</button><div class="kg"><input type="text" inputmode="decimal" autocomplete="off" value="' + (L == null ? '' : String(L).replace('.', ',')) + '" placeholder="–" aria-label="Charge : ' + esc(e.name) + '"><span>' + e.unit + '</span></div><button type="button" class="step" data-l="+" aria-label="Monter la charge">+</button>' +
           (e.of ? '<span class="shared">Lié au <b>' + esc(EX[e.of].name) + '</b> (' + Math.round(e.k * 100) + ' % de ' + nf(load(e.of)) + ' kg) : il change aussi ' + days(e.of).join(', ') + '</span>' : other.length ? '<span class="shared">Même charge <b>' + other.join(', ') + '</b></span>' : '') + '</div>';
+        if (e.bar) h += '<p class="bartot">Total avec la barre : <b>' + nf((L || 0) + S.opt.bar) + ' kg</b> · Barre <input type="text" inputmode="decimal" class="barw" value="' + String(S.opt.bar).replace('.', ',') + '" aria-label="Poids de la barre"> kg <span class="muted">(' + nf((L || 0) / 2) + ' kg de chaque côté)</span></p>';
         if (L != null) h += nextHtml(x.ex);
       } else h += '<p class="meta" style="margin-top:8px">Poids du corps</p>';
       h += '<div class="sets">' + sets + '</div>';
@@ -517,6 +527,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
   /* Premier exercice chargé de la séance : on y propose l'échauffement */
   function firstLoaded(P) { var IT = itemsFor(P); for (var i = 0; i < IT.length; i++) { var e = EX[IT[i].ex]; if (e.step && load(IT[i].ex) > 0 && IT[i].ex !== 'crunch') return i; } return -1; }
   function warmHtml(e, L) {
+    if (e.bar) return '<p class="warm">Échauffement avant tes séries : <b>10 reps barre vide (' + nf(S.opt.bar) + ' kg)</b>, puis <b>5 reps avec ' + nf(Math.max(0, Math.round(L * 0.5 / 5) * 5)) + ' kg de disques</b>, repos 1 min.</p>';
     var st = e.step || 1, a = Math.max(st, Math.round(L * 0.5 / st) * st), b = Math.max(st, Math.round(L * 0.75 / st) * st), u = e.unit.replace(' / haltère', '');
     return '<p class="warm">Échauffement avant tes séries : <b>10 reps à ' + nf(a) + ' ' + u + '</b>, puis <b>5 reps à ' + nf(b) + ' ' + u + '</b>, repos 1 min.</p>';
   }
@@ -631,6 +642,7 @@ h2 { margin: 0; font: 700 26px/1 var(--display); text-transform: uppercase; lett
   });
   $('#list').addEventListener('change', function (e) {
     var card = e.target.closest('.ex'); if (!card) return; var ex = card.getAttribute('data-ex');
+    if (e.target.classList.contains('barw')) { var bv = parseFloat(String(e.target.value).replace(',', '.')); if (bv > 0 && bv < 60) S.opt.bar = bv; save(); render(); return; }
     if (e.target.closest('.kg')) { var v = parseFloat(String(e.target.value).replace(',', '.')); setLoad(ex, isNaN(v) ? null : v); render(); return; }
     var box = e.target.closest('.set'); if (!box) return;
     var k = cur + '.' + box.getAttribute('data-i') + '.' + box.getAttribute('data-s'), o = S.done[k] || {}, r = parseInt(e.target.value, 10);
